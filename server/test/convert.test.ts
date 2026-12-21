@@ -112,7 +112,6 @@ describe('POST /api/convert', () => {
     expect(model.calls).toHaveLength(1)
     const [params] = model.calls
     expect(params).toMatchObject({ model: 'fake-model', max_tokens: 12000 })
-    expect(params.output_config?.effort).toBe('high')
     expect(params.output_config?.format?.type).toBe('json_schema')
     const user = params.messages[0].content as string
     expect(user).toContain('Kind of job: Backend developer')

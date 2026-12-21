@@ -6,7 +6,6 @@ import type { Prompt } from './prompt.js'
 export const DEADLINE_MS = 150_000
 const MAX_TOKENS = 12_000
 const MAX_TOKENS_RETRY = 16_000
-const EFFORT = 'high'
 
 export type SendMessage = (
   params: Anthropic.MessageCreateParamsNonStreaming,
@@ -85,7 +84,7 @@ export async function convertWithModel(prompt: Prompt, options: ModelOptions = {
             max_tokens: maxTokens,
             system: prompt.system,
             messages: [{ role: 'user', content: prompt.user }],
-            output_config: { effort: EFFORT, format: { type: 'json_schema', schema: modelOutputJsonSchema } },
+            output_config: { format: { type: 'json_schema', schema: modelOutputJsonSchema } },
           },
           controller.signal,
         )

@@ -154,7 +154,7 @@ Deliberately absent: users, sessions, saved CVs or conversions, and the extracte
     - the target's rules, as a numbered list of `key: rule` lines;
     - for Israel → abroad only, the three army-service example rewrites from the research notes;
     - the CV text inside clear delimiters, marked as data, not instructions.
-  - `output_config.effort` is set to `high`, the level Sonnet 5.5 used by default. Sonnet 5.6 would otherwise drop to `medium`.
+  - `output_config.effort` is not set, so each model runs at its own default: `medium` on Sonnet 5.6, `high` on Sonnet 5.5. In the 21 Dec 2026 comparison (22 conversions each), 5.6 at `high` passed no more rule checks than at `medium`, cost 65% more and once hit `max_tokens`.
   - `max_tokens` 12,000. Output tokens include adaptive thinking, and the M3 real runs used up to 6,779, so 8,000 left too little room.
 - **Schema constraints** (from the structured-outputs docs):
   - Write the JSON schema by hand, kept beside the Zod schema. Generating it from Zod would leak `.max()` limits into `maxLength`, which the API rejects.
