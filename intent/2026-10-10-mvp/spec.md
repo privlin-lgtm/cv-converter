@@ -140,12 +140,12 @@ Deliberately absent: users, sessions, saved CVs or conversions, and the extracte
 ## AI features
 
 **F3, the CV rewrite: LLM.** One call per conversion.
-- **Provider and model:** Anthropic Claude API (Paul holds credits), model `claude-sonnet-5-5` at $2 per million input tokens and $10 per million output tokens. Called through the official `@anthropic-ai/sdk`.
-- **Why Claude Sonnet 5.5:**
+- **Provider and model:** Anthropic Claude API (Paul holds credits), model `claude-sonnet-5-6` at $2 per million input tokens and $10 per million output tokens. Called through the official `@anthropic-ai/sdk`.
+- **Why Claude Sonnet 5.6:**
   - Paul has the credits.
   - Structured outputs are generally available: `output_config.format` with `type: "json_schema"`. The reply is constrained to the result shape, which the UI depends on.
   - It is strong at careful rewriting and at following long rule lists.
-  - Opus 5.5 costs twice as much and is slower, with no clear gain for this task. Haiku 5.5 is much cheaper but untested on this task; compare it on the fixtures after the hackathon.
+  - Opus costs twice as much and is slower, with no clear gain for this task (judged on the 5.5 models). Haiku 5.5 is much cheaper but untested on this task; compare it on the fixtures after the hackathon.
 - **Request:**
   - **System prompt:** role, the honesty rules (never invent facts, dates, grades, titles, work status or degree equivalences; ask through `questions` instead; never output classified military detail), and the output instructions.
   - **User message:**
@@ -154,6 +154,7 @@ Deliberately absent: users, sessions, saved CVs or conversions, and the extracte
     - the target's rules, as a numbered list of `key: rule` lines;
     - for Israel → abroad only, the three army-service example rewrites from the research notes;
     - the CV text inside clear delimiters, marked as data, not instructions.
+  - `output_config.effort` is set to `high`, the level Sonnet 5.5 used by default. Sonnet 5.6 would otherwise drop to `medium`.
   - `max_tokens` 12,000. Output tokens include adaptive thinking, and the M3 real runs used up to 6,779, so 8,000 left too little room.
 - **Schema constraints** (from the structured-outputs docs):
   - Write the JSON schema by hand, kept beside the Zod schema. Generating it from Zod would leak `.max()` limits into `maxLength`, which the API rejects.
@@ -163,8 +164,8 @@ Deliberately absent: users, sessions, saved CVs or conversions, and the extracte
   - Create the SDK client with `maxRetries: 0`, because the SDK otherwise retries twice by default.
   - One overall deadline of 150 seconds per request (an `AbortController`) covers every attempt; past it the route returns 504. This stays well inside Vercel's 300-second function limit.
 - **Validation and failure:**
-  - The response is parsed with Zod.
-  - If parsing fails, or `stop_reason` is `max_tokens`, the server retries once within the same deadline (with `max_tokens` 16,000 for truncation). Both limits stay under the SDK's non-streaming ceiling (about 21,000 tokens, its 10-minute expected-time cap), so no streaming is needed.
+  - The response is parsed with Zod, and only when `stop_reason` is `end_turn`. Any other stop, such as Sonnet 5.6's `schema_enforcement_failed`, is discarded.
+  - If parsing fails, or the response stops early, the server retries once within the same deadline (with `max_tokens` 16,000 for truncation). Both limits stay under the SDK's non-streaming ceiling (about 21,000 tokens, its 10-minute expected-time cap), so no streaming is needed.
   - A `refusal` returns 422 with a plain message. Any other failure returns 502.
   - The text stays in the browser so the user can retry.
 - **Threshold and below-threshold behaviour:** the LLM gives no confidence score. Its uncertainty goes into `questions` (facts it needs) and `notes`. The deterministic checks (F5) then verify the output against the rules. Each check is either pass or flagged; a flag is shown to the user and never auto-fixed. Checks are code, not a model, so there is no "unsure" state.
