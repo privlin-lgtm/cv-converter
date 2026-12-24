@@ -27,6 +27,13 @@ const FIELD_START = '(?<=^|[\\n:,;|•·]\\s*)'
 const MARITAL_STATUS = `\\b(?:marital|family|civil)\\s+status\\b|${FIELD_START}(?:married|single|divorced|widowed)(?=\\s*(?:$|[\\n,;|•·.(/])|\\s+(?:with|no)\\s)`
 const CHILDREN = `${FIELD_START}(?:\\d|one|two|three|four|five|six|no)\\s+(?:children|kids)(?=\\s*(?:$|[\\n,;|•·.)]))|${FIELD_START}(?:children|kids)\\s*:|\\b(?:father|mother)\\s+of\\s+(?:\\d|one|two|three|four|five|six)\\b`
 
+const MON_YYYY_DATES: CheckDef = {
+  type: 'all_dates_match',
+  pattern: '^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (19|20)\\d{2}$',
+  allow: ['^Present$'],
+  yearOnly: '^(\\[[A-Za-z]+\\] )?(19|20)\\d{2}$',
+}
+
 const LSE_US_RESUME = [
   'https://info.lse.ac.uk/current-students/careers/information-and-resources/country-profiles/us',
   'https://blogs.lse.ac.uk/careers/2016/03/15/writing-resumes-for-roles-in-north-america/',
@@ -205,12 +212,7 @@ const us: NormRow[] = [
       'https://careerservices.fas.harvard.edu/resources/hes-create-impactful-resumes-and-cover-letters/',
     ],
     status: 'unverified',
-    check: {
-      type: 'all_dates_match',
-      pattern: '^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (19|20)\\d{2}$',
-      allow: ['^Present$'],
-      yearOnly: '^(\\[[A-Za-z]+\\] )?(19|20)\\d{2}$',
-    },
+    check: MON_YYYY_DATES,
   },
   {
     key: 'bullet_style',
@@ -395,7 +397,7 @@ const gb: NormRow[] = [
     ],
     status: 'confirmed',
     verifiedOn: REASONS_VERIFIED_ON,
-    check: { type: 'absent', pattern: MARITAL_STATUS, flags: 'i' },
+    check: { type: 'absent', pattern: `${MARITAL_STATUS}|${CHILDREN}`, flags: 'i' },
   },
   {
     key: 'personal_other',
@@ -528,12 +530,7 @@ const gb: NormRow[] = [
       'https://www.careers.ox.ac.uk/cvs',
     ],
     status: 'unverified',
-    check: {
-      type: 'all_dates_match',
-      pattern: '^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (19|20)\\d{2}$',
-      allow: ['^Present$'],
-      yearOnly: '^(\\[[A-Za-z]+\\] )?(19|20)\\d{2}$',
-    },
+    check: MON_YYYY_DATES,
   },
   {
     key: 'bullets',

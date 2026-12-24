@@ -330,7 +330,7 @@ The `check_def` column holds JSON with one of four types. Only these rules get a
 | US, GB, DE | military_jargon | `absent` /[\u0590-\u05FF]\|\b(Tzahal\|Mamram\|Bakum\|Tironut\|Sadir\|Keva)\b/i (one regex) |
 | GB | document_name | `absent` /r[ée]sum[ée]/i |
 | GB | date_of_birth | as US |
-| GB | marital_status_gender | `absent` /\b(married\|single\|divorced)\b/i |
+| GB | marital_status_gender | as US `personal_status` (marital status and children) |
 | GB | date_format | as US |
 | GB | length_pages | `max_words` 1,100 |
 | DE | date_format | `all_dates_match` /^\d{2}\/(19\|20)\d{2}$/ (allowed word: "since MM/YYYY") |

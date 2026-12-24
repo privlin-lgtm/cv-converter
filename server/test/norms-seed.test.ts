@@ -113,27 +113,27 @@ describe('norms seed', () => {
     expect(runCheck('language_levels', row.check_def, cvWith('Cut idle hours', 'English ★★★★☆')).result).toBe('flagged')
   })
 
+  const datedCv = (dates: string[]): Cv => ({
+    header: { name: 'Dana Example', headline: '', contactLines: [] },
+    sections: [
+      {
+        kind: 'experience',
+        heading: 'Experience',
+        text: '',
+        entries: dates.map((value) => ({ dates: value, title: '', organisation: '', location: '', lines: [] })),
+      },
+    ],
+  })
+
   it.each(['US', 'GB'])('the %s date check accepts Mon YYYY with Present, gives a tip for missing months and flags other formats', async (code) => {
     const row: { check_def: CheckDef } = await db('norms')
       .where({ country_code: code, key: 'date_format' })
       .first('check_def')
-    const cvWith = (dates: string[]): Cv => ({
-      header: { name: 'Dana Example', headline: '', contactLines: [] },
-      sections: [
-        {
-          kind: 'experience',
-          heading: 'Experience',
-          text: '',
-          entries: dates.map((value) => ({ dates: value, title: '', organisation: '', location: '', lines: [] })),
-        },
-      ],
-    })
-
     expect(row.check_def.type).toBe('all_dates_match')
-    expect(runCheck('date_format', row.check_def, cvWith(['Mar 2021 – Aug 2024', 'Sep 2024 – Present'])).result).toBe('pass')
-    expect(runCheck('date_format', row.check_def, cvWith(['2021 – 2024', '[Mon] 2021 – Present'])).result).toBe('tip')
-    expect(runCheck('date_format', row.check_def, cvWith(['03/2021 – 08/2024'])).result).toBe('flagged')
-    expect(runCheck('date_format', row.check_def, cvWith(['Mar 2021 – Aug 2024', '2019'])).result).toBe('tip')
+    expect(runCheck('date_format', row.check_def, datedCv(['Mar 2021 – Aug 2024', 'Sep 2024 – Present'])).result).toBe('pass')
+    expect(runCheck('date_format', row.check_def, datedCv(['2021 – 2024', '[Mon] 2021 – Present'])).result).toBe('tip')
+    expect(runCheck('date_format', row.check_def, datedCv(['03/2021 – 08/2024'])).result).toBe('flagged')
+    expect(runCheck('date_format', row.check_def, datedCv(['Mar 2021 – Aug 2024', '2019'])).result).toBe('tip')
   })
 
   it.each([
@@ -147,11 +147,7 @@ describe('norms seed', () => {
     ['2021 – Present', 'flagged'],
   ])('the German date check on "%s" is %s', async (dates, expected) => {
     const row: { check_def: CheckDef } = await db('norms').where({ country_code: 'DE', key: 'date_format' }).first('check_def')
-    const cv: Cv = {
-      header: { name: 'Dana Example', headline: '', contactLines: [] },
-      sections: [{ kind: 'experience', heading: 'Experience', text: '', entries: [{ dates, title: '', organisation: '', location: '', lines: [] }] }],
-    }
-    expect(runCheck('date_format', row.check_def, cv).result).toBe(expected)
+    expect(runCheck('date_format', row.check_def, datedCv([dates])).result).toBe(expected)
   })
 
   const personalCv = (lines: string[]): Cv => ({
@@ -191,6 +187,7 @@ describe('norms seed', () => {
 
   it.each([
     ['US', 'personal_status'],
+    ['GB', 'marital_status_gender'],
     ['IL', 'marital_status'],
   ])('the %s %s check also flags children without a marital status', async (code, key) => {
     const row: { check_def: CheckDef } = await db('norms').where({ country_code: code, key }).first('check_def')
