@@ -24,25 +24,11 @@ describe('buildPrompt', () => {
     ['IL', 'DE'],
     ['IL', 'EU'],
     ['ABROAD', 'IL'],
-  ] as const)('%s → %s lists every target rule as a numbered "key: rule" line', async (from, to) => {
+  ] as const)('%s → %s lists every target rule as a numbered "key: rule" line with the reason the app shows', async (from, to) => {
     const { country, norms } = await countryAndNorms(to)
     const { user } = buildPrompt({ from, country, norms, text: cvText })
     norms.forEach((norm, i) => {
-      expect(user).toContain(`\n${i + 1}. ${norm.key}: ${norm.rule}\n`)
-    })
-  })
-
-  it.each([
-    ['IL', 'US'],
-    ['IL', 'GB'],
-    ['IL', 'DE'],
-    ['IL', 'EU'],
-    ['ABROAD', 'IL'],
-  ] as const)('%s → %s puts the reason the app shows under each rule', async (from, to) => {
-    const { country, norms } = await countryAndNorms(to)
-    const { user } = buildPrompt({ from, country, norms, text: cvText })
-    norms.forEach((norm) => {
-      expect(user).toContain(`${norm.key}: ${norm.rule}\n   Reason shown: ${norm.why}\n`)
+      expect(user).toContain(`\n${i + 1}. ${norm.key}: ${norm.rule}\n   Reason shown: ${norm.why}\n`)
     })
   })
 
@@ -117,7 +103,7 @@ describe('buildPrompt', () => {
   it('sends edits that no rule explains to notes, and cut-off text to questions', () => {
     expect(SYSTEM_PROMPT).toContain('leave it out of "changes" and say in "notes" what you changed')
     expect(SYSTEM_PROMPT).toContain('ask for the missing words in "questions"')
-    expect(SYSTEM_PROMPT).toContain('Every entry in "changes" has a rule key from the list, never ""')
+    expect(SYSTEM_PROMPT).toContain('each with that rule\'s key, never ""')
     expect(SYSTEM_PROMPT).toContain("Don't list something you left as it was")
     expect(SYSTEM_PROMPT).not.toContain('"changes" lists every change you made')
   })

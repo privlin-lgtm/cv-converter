@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '../src/db.js'
 import { checkDefSchema, type CheckDef } from '../src/schemas/checkDef.js'
 import type { Cv } from '../src/schemas/modelOutput.js'
@@ -9,6 +9,13 @@ afterAll(async () => {
 })
 
 describe('norms seed', () => {
+  let rules: { country_code: string; key: string; rule: string; why: string; sources: string[] }[]
+  const norm = (code: string, key: string) => rules.find((row) => row.country_code === code && row.key === key)
+
+  beforeAll(async () => {
+    rules = await db('norms').select('country_code', 'key', 'rule', 'why', 'sources')
+  })
+
   it('seeds the rules for every country', async () => {
     const rows = await db('norms')
       .select('country_code')
@@ -20,7 +27,7 @@ describe('norms seed', () => {
       { country_code: 'EU', count: '33' },
       { country_code: 'GB', count: '39' },
       { country_code: 'IL', count: '35' },
-      { country_code: 'US', count: '41' },
+      { country_code: 'US', count: '42' },
     ])
   })
 
@@ -29,11 +36,12 @@ describe('norms seed', () => {
     ['GB', 'id_numbers', 'Israeli ID'],
     ['DE', 'national_id', 'Israeli ID'],
     ['EU', 'national_id', 'Israeli ID'],
+    ['US', 'immigration_year', 'aliyah'],
     ['GB', 'immigration_year', 'aliyah'],
     ['DE', 'immigration_year', 'aliyah'],
     ['EU', 'immigration_year', 'aliyah'],
     ['GB', 'marital_status_gender', 'children'],
-    ['DE', 'profile', 'Objective'],
+    ['DE', 'profile', 'After Personal Details'],
     ['EU', 'hobbies', 'hobby'],
     ['EU', 'headline_about_me', '[Job applied for]'],
     ['US', 'headline', 'job title'],
@@ -42,17 +50,14 @@ describe('norms seed', () => {
     ['GB', 'skills', 'Skills section'],
     ['US', 'currency', 'USD'],
     ['IL', 'signature', 'signature'],
-  ])('%s has a %s rule that covers "%s"', async (code, key, text) => {
-    const row: { rule: string } | undefined = await db('norms').where({ country_code: code, key }).first('rule')
-    expect(row?.rule).toContain(text)
+  ])('%s has a %s rule that covers "%s"', (code, key, text) => {
+    expect(norm(code, key)?.rule).toContain(text)
   })
 
-  it('gives reasons that fit every change their rule covers', async () => {
-    const why = async (code: string, key: string) =>
-      (await db('norms').where({ country_code: code, key }).first('why', 'rule')) as { why: string; rule: string }
-    expect((await why('GB', 'personal_other')).rule).not.toContain('children')
-    expect((await why('US', 'spelling')).why).not.toContain('shekel')
-    expect((await why('US', 'spelling')).rule).not.toContain('USD')
+  it('gives reasons that fit every change their rule covers', () => {
+    expect(norm('GB', 'personal_other')?.rule).not.toContain('children')
+    expect(norm('US', 'spelling')?.why).not.toContain('shekel')
+    expect(norm('US', 'spelling')?.rule).not.toContain('USD')
   })
 
   it.each([
@@ -70,14 +75,12 @@ describe('norms seed', () => {
     ['GB', 'date_format', 'One date style'],
     ['GB', 'references', 'optional'],
     ['US', 'spelling', 'one style'],
-  ])('the reason for %s %s explains "%s"', async (code, key, text) => {
-    const row: { why: string } | undefined = await db('norms').where({ country_code: code, key }).first('why')
-    expect(row?.why).toContain(text)
+  ])('the reason for %s %s explains "%s"', (code, key, text) => {
+    expect(norm(code, key)?.why).toContain(text)
   })
 
-  it.each(['national_id', 'paper_size', 'spelling'])('the US %s rule has a source', async (key) => {
-    const row: { sources: string[] } = await db('norms').where({ country_code: 'US', key }).first('sources')
-    expect(row.sources.length).toBeGreaterThan(0)
+  it.each(['national_id', 'paper_size', 'spelling'])('the US %s rule has a source', (key) => {
+    expect(norm('US', key)?.sources).not.toHaveLength(0)
   })
 
   it('marks every rule without a source as unverified', async () => {
@@ -188,6 +191,8 @@ describe('norms seed', () => {
   it.each([
     ['US', 'personal_status'],
     ['GB', 'marital_status_gender'],
+    ['DE', 'marital_status'],
+    ['EU', 'sensitive_data'],
     ['IL', 'marital_status'],
   ])('the %s %s check also flags children without a marital status', async (code, key) => {
     const row: { check_def: CheckDef } = await db('norms').where({ country_code: code, key }).first('check_def')

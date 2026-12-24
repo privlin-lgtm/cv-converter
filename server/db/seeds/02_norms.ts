@@ -109,7 +109,7 @@ const us: NormRow[] = [
   },
   {
     key: 'personal_status',
-    rule: 'Remove marital status, children, nationality/citizenship, year of immigration (aliyah), religion, gender, height/weight and health.',
+    rule: 'Remove marital status, children, nationality/citizenship, religion, gender, height/weight and health.',
     why: 'These are irrelevant to the job and invite discrimination.',
     sources: [
       'https://career.oregonstate.edu/students/career-resources-international-students',
@@ -117,6 +117,16 @@ const us: NormRow[] = [
     ],
     status: 'confirmed',
     check: { type: 'absent', pattern: `${MARITAL_STATUS}|${CHILDREN}`, flags: 'i' },
+  },
+  {
+    key: 'immigration_year',
+    rule: 'Remove the year of immigration (aliyah).',
+    why: 'It points to your national origin, which the EEOC says is irrelevant to whether you are qualified.',
+    sources: [
+      'https://www.eeoc.gov/prohibited-employment-policiespractices',
+    ],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'national_id',
@@ -731,7 +741,7 @@ const de: NormRow[] = [
       'https://bzkj.de/resource/blob/239448/267006a6e2cbea8717cdbbaf141e2e6f/leitfaden-fuer-diskriminierungsfreie-einstellungsverfahren-data.pdf',
     ],
     status: 'confirmed',
-    check: { type: 'absent', pattern: MARITAL_STATUS, flags: 'i' },
+    check: { type: 'absent', pattern: `${MARITAL_STATUS}|${CHILDREN}`, flags: 'i' },
   },
   {
     key: 'work_authorization',
@@ -755,7 +765,7 @@ const de: NormRow[] = [
   },
   {
     key: 'profile',
-    rule: 'Open the CV with a Profile of a few short sentences on what the person has done and does well, without "I" or "my". Turn an Objective or Summary into this Profile.',
+    rule: 'After Personal Details, add a Profile of a few short sentences on what the person has done and does well, without "I" or "my". Turn an Objective or Summary into this Profile.',
     why: 'The Federal Employment Agency recommends a short profile because it helps the employer place you quickly.',
     sources: [
       'https://www.arbeitsagentur.de/vor-ort/datei/bewerbungskompass_arbeit_ba273273.pdf',
@@ -1397,7 +1407,7 @@ const eu: NormRow[] = [
       EUROPASS_INSTRUCTIONS,
     ],
     status: 'confirmed',
-    check: { type: 'absent', pattern: MARITAL_STATUS, flags: 'i' },
+    check: { type: 'absent', pattern: `${MARITAL_STATUS}|${CHILDREN}`, flags: 'i' },
   },
   {
     key: 'photo',
