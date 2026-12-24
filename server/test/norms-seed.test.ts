@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '../src/db.js'
 import { checkDefSchema, type CheckDef } from '../src/schemas/checkDef.js'
 import type { Cv } from '../src/schemas/modelOutput.js'
@@ -9,6 +9,13 @@ afterAll(async () => {
 })
 
 describe('norms seed', () => {
+  let rules: { country_code: string; key: string; rule: string; why: string }[]
+  const norm = (code: string, key: string) => rules.find((row) => row.country_code === code && row.key === key)
+
+  beforeAll(async () => {
+    rules = await db('norms').select('country_code', 'key', 'rule', 'why')
+  })
+
   it('seeds the rules for every country', async () => {
     const rows = await db('norms')
       .select('country_code')
@@ -41,17 +48,14 @@ describe('norms seed', () => {
     ['GB', 'skills', 'Skills section'],
     ['US', 'currency', 'USD'],
     ['IL', 'signature', 'signature'],
-  ])('%s has a %s rule that covers "%s"', async (code, key, text) => {
-    const row: { rule: string } | undefined = await db('norms').where({ country_code: code, key }).first('rule')
-    expect(row?.rule).toContain(text)
+  ])('%s has a %s rule that covers "%s"', (code, key, text) => {
+    expect(norm(code, key)?.rule).toContain(text)
   })
 
-  it('gives reasons that fit every change their rule covers', async () => {
-    const why = async (code: string, key: string) =>
-      (await db('norms').where({ country_code: code, key }).first('why', 'rule')) as { why: string; rule: string }
-    expect((await why('GB', 'personal_other')).rule).not.toContain('children')
-    expect((await why('US', 'spelling')).why).not.toContain('shekel')
-    expect((await why('US', 'spelling')).rule).not.toContain('USD')
+  it('gives reasons that fit every change their rule covers', () => {
+    expect(norm('GB', 'personal_other')?.rule).not.toContain('children')
+    expect(norm('US', 'spelling')?.why).not.toContain('shekel')
+    expect(norm('US', 'spelling')?.rule).not.toContain('USD')
   })
 
   it.each([
@@ -67,9 +71,8 @@ describe('norms seed', () => {
     ['US', 'contact_details', 'country code'],
     ['US', 'date_format', 'month-and-year'],
     ['GB', 'date_format', 'One date style'],
-  ])('the reason for %s %s explains "%s"', async (code, key, text) => {
-    const row: { why: string } | undefined = await db('norms').where({ country_code: code, key }).first('why')
-    expect(row?.why).toContain(text)
+  ])('the reason for %s %s explains "%s"', (code, key, text) => {
+    expect(norm(code, key)?.why).toContain(text)
   })
 
   it('marks every rule without a source as unverified', async () => {
