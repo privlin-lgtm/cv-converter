@@ -16,12 +16,47 @@ describe('norms seed', () => {
       .groupBy('country_code')
       .orderBy('country_code')
     expect(rows).toEqual([
-      { country_code: 'DE', count: '34' },
-      { country_code: 'EU', count: '30' },
-      { country_code: 'GB', count: '36' },
-      { country_code: 'IL', count: '34' },
-      { country_code: 'US', count: '38' },
+      { country_code: 'DE', count: '37' },
+      { country_code: 'EU', count: '33' },
+      { country_code: 'GB', count: '39' },
+      { country_code: 'IL', count: '35' },
+      { country_code: 'US', count: '41' },
     ])
+  })
+
+  it.each([
+    ['US', 'national_id', 'Israeli ID'],
+    ['GB', 'id_numbers', 'Israeli ID'],
+    ['DE', 'national_id', 'Israeli ID'],
+    ['EU', 'national_id', 'Israeli ID'],
+    ['GB', 'immigration_year', 'aliyah'],
+    ['DE', 'immigration_year', 'aliyah'],
+    ['EU', 'immigration_year', 'aliyah'],
+    ['GB', 'marital_status_gender', 'children'],
+    ['DE', 'profile', 'Objective'],
+    ['EU', 'hobbies', 'hobby'],
+    ['US', 'headline', 'job title'],
+    ['GB', 'headline', 'job title'],
+    ['US', 'skills', 'Skills section'],
+    ['GB', 'skills', 'Skills section'],
+    ['US', 'currency', 'USD'],
+    ['IL', 'signature', 'signature'],
+  ])('%s has a %s rule that covers "%s"', async (code, key, text) => {
+    const row: { rule: string } | undefined = await db('norms').where({ country_code: code, key }).first('rule')
+    expect(row?.rule).toContain(text)
+  })
+
+  it('gives reasons that fit every change their rule covers', async () => {
+    const why = async (code: string, key: string) =>
+      (await db('norms').where({ country_code: code, key }).first('why', 'rule')) as { why: string; rule: string }
+    expect((await why('GB', 'personal_other')).rule).not.toContain('children')
+    expect((await why('US', 'spelling')).why).not.toContain('shekel')
+    expect((await why('US', 'spelling')).rule).not.toContain('USD')
+  })
+
+  it('marks every rule without a source as unverified', async () => {
+    const rows = await db('norms').where({ status: 'confirmed' }).whereRaw('cardinality(sources) = 0').select('country_code', 'key')
+    expect(rows).toEqual([])
   })
 
   it('every check_def parses against the four check types', async () => {

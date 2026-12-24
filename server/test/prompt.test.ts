@@ -32,6 +32,20 @@ describe('buildPrompt', () => {
     })
   })
 
+  it.each([
+    ['IL', 'US'],
+    ['IL', 'GB'],
+    ['IL', 'DE'],
+    ['IL', 'EU'],
+    ['ABROAD', 'IL'],
+  ] as const)('%s → %s puts the reason the app shows under each rule', async (from, to) => {
+    const { country, norms } = await countryAndNorms(to)
+    const { user } = buildPrompt({ from, country, norms, text: cvText })
+    norms.forEach((norm) => {
+      expect(user).toContain(`${norm.key}: ${norm.rule}\n   Reason shown: ${norm.why}\n`)
+    })
+  })
+
   it.each(['US', 'GB', 'DE', 'EU'])('adds the three army examples for Israel → %s', async (to) => {
     const { country, norms } = await countryAndNorms(to)
     const { user } = buildPrompt({ from: 'IL', country, norms, text: cvText })
@@ -90,6 +104,18 @@ describe('buildPrompt', () => {
     expect(SYSTEM_PROMPT).toContain('Never output classified military detail')
     expect(SYSTEM_PROMPT).toContain('cite only keys from that list')
     expect(SYSTEM_PROMPT).toContain('infer it from the latest civilian role')
+  })
+
+  it('cites a rule only when its text and its reason both explain the change', () => {
+    expect(SYSTEM_PROMPT).toContain('its text asks for that change and its "Reason shown" explains it')
+    expect(SYSTEM_PROMPT).toContain('Never cite a rule only because it is on a similar topic')
+    expect(SYSTEM_PROMPT).toContain('list one change for each rule')
+  })
+
+  it('sends edits that no rule explains to notes, and cut-off text to questions', () => {
+    expect(SYSTEM_PROMPT).toContain('leave it out of "changes" and say in "notes" what you changed')
+    expect(SYSTEM_PROMPT).toContain('ask for the missing words in "questions"')
+    expect(SYSTEM_PROMPT).not.toContain('"changes" lists every change you made')
   })
 
   it('forbids computed totals and moving a qualifier or result between roles', () => {

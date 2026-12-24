@@ -21,6 +21,7 @@ interface ArmyRow extends NormRow {
 // "Suggested v1 checks" from the same file; every other rule has no check.
 const VERIFIED_ON = '2026-10-10'
 const EU_VERIFIED_ON = '2026-11-07'
+const REASONS_VERIFIED_ON = '2026-12-24'
 
 const FIELD_START = '(?<=^|[\\n:,;|•·]\\s*)'
 const MARITAL_STATUS = `\\b(?:marital|family|civil)\\s+status\\b|${FIELD_START}(?:married|single|divorced|widowed)(?=\\s*(?:$|[\\n,;|•·.(/])|\\s+(?:with|no)\\s)`
@@ -95,7 +96,7 @@ const us: NormRow[] = [
   },
   {
     key: 'personal_status',
-    rule: 'Remove marital status, children, nationality/citizenship, religion, gender, height/weight and health.',
+    rule: 'Remove marital status, children, nationality/citizenship, year of immigration (aliyah), religion, gender, height/weight and health.',
     why: 'These are irrelevant to the job and invite discrimination.',
     sources: [
       'https://career.oregonstate.edu/students/career-resources-international-students',
@@ -142,6 +143,16 @@ const us: NormRow[] = [
     status: 'confirmed',
   },
   {
+    key: 'headline',
+    rule: 'Put the current or target job title under the name. Use only a title the CV supports.',
+    why: 'Recruiters spend seconds on each résumé, and a headline tells them at once who you are.',
+    sources: [
+      'https://www.shrm.org/ResourcesAndTools/hr-topics/organizational-and-employee-development/pages/resume-writing-essentials-introduce-yourself-with-a-powerful-headline.aspx',
+    ],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
+  },
+  {
     key: 'summary',
     rule: 'Replace an "Objective" with a short professional summary without pronouns, or omit it.',
     why: 'A summary says what you offer; an objective says what you want.',
@@ -158,6 +169,17 @@ const us: NormRow[] = [
       'https://career.unm.edu/career-tools/resumeguide2024.pdf',
     ],
     status: 'unverified',
+  },
+  {
+    key: 'skills',
+    rule: 'Group the tools and skills the CV already names in a short Skills section.',
+    why: 'Applicant tracking systems look for the keywords from the job ad, and a skills list puts yours in one place.',
+    sources: [
+      'https://career.unm.edu/career-tools/resumeguide2024.pdf',
+      'https://capd.mit.edu/resources/make-your-resume-ats-friendly/',
+    ],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'chronology',
@@ -249,10 +271,18 @@ const us: NormRow[] = [
   },
   {
     key: 'spelling',
-    rule: 'Use US spelling (organize, center, program). Give money in USD, or add a USD figure.',
-    why: 'British spelling and shekel amounts read as foreign.',
+    rule: 'Use US spelling (organize, center, program).',
+    why: 'British spelling reads as foreign to US employers.',
     sources: [],
     status: 'unverified',
+  },
+  {
+    key: 'currency',
+    rule: 'Give money in USD, or add a USD figure.',
+    why: "US readers can't judge an amount in shekels at a glance.",
+    sources: [],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'ats_format',
@@ -346,19 +376,21 @@ const gb: NormRow[] = [
   },
   {
     key: 'marital_status_gender',
-    rule: 'Remove marital status and gender/sex.',
+    rule: 'Remove marital status, children and gender/sex.',
     why: "They aren't relevant to the job, and UK employers don't expect them.",
     sources: [
       'https://nationalcareers.service.gov.uk/careers-advice/cv-sections',
       'https://www.careers.ox.ac.uk/cvs',
+      'https://www.gov.uk/employer-preventing-discrimination/recruitment',
       'https://studentservices.on.worc.ac.uk/wp-content/uploads/CV-and-Covering-Letters-Int-students-DR-020626.pdf',
     ],
     status: 'confirmed',
+    verifiedOn: REASONS_VERIFIED_ON,
     check: { type: 'absent', pattern: MARITAL_STATUS, flags: 'i' },
   },
   {
     key: 'personal_other',
-    rule: 'Remove details about children, religion, ethnicity, and health or disability.',
+    rule: 'Remove details about religion, ethnicity, and health or disability.',
     why: 'These are protected characteristics, and employers may not ask about health before a job offer.',
     sources: [
       'https://www.acas.org.uk/recruitment/follow-discrimination-law',
@@ -368,13 +400,23 @@ const gb: NormRow[] = [
   },
   {
     key: 'nationality',
-    rule: 'Remove the "Nationality" line. Where it helps, add a right-to-work line instead.',
+    rule: 'Remove the "Nationality" or "Citizenship" line. Where it helps, add a right-to-work line instead.',
     why: 'Employers need to know whether you can work in the UK, not which passport you hold.',
     sources: [
       'https://nationalcareers.service.gov.uk/careers-advice/cv-sections',
       'https://www.careers.ox.ac.uk/cvs',
     ],
     status: 'confirmed',
+  },
+  {
+    key: 'immigration_year',
+    rule: 'Remove the year of immigration (aliyah) and the place of birth.',
+    why: 'They point to your national origin, which is protected under UK law. Employers only need to know whether you can work in the UK.',
+    sources: [
+      'https://www.gov.uk/discrimination-your-rights',
+    ],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'id_numbers',
@@ -408,6 +450,14 @@ const gb: NormRow[] = [
     status: 'confirmed',
   },
   {
+    key: 'headline',
+    rule: 'Put the current or target job title under the name. Use only a title the CV supports.',
+    why: 'It shows at a glance what kind of work you do.',
+    sources: [],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
+  },
+  {
     key: 'work_authorization',
     rule: 'If the user states their status, add one line in the header with the visa type, any work restrictions and the expiry date, or "Will require Skilled Worker visa sponsorship". Never make up a status.',
     why: 'Employers must check your right to work before hiring, so saying it up front saves time.',
@@ -438,6 +488,17 @@ const gb: NormRow[] = [
       'https://www.prospects.ac.uk/careers-advice/cvs-and-cover-letters/how-to-write-a-cv',
     ],
     status: 'confirmed',
+  },
+  {
+    key: 'skills',
+    rule: 'Group the tools and skills the CV already names in a short Skills section.',
+    why: 'Employers want to see what you can do, and applicant tracking systems look for keywords from the job description.',
+    sources: [
+      'https://nationalcareers.service.gov.uk/careers-advice/cv-sections',
+      'https://www.prospects.ac.uk/careers-advice/cvs-and-cover-letters/how-to-write-a-cv',
+    ],
+    status: 'confirmed',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'chronology',
@@ -624,6 +685,26 @@ const de: NormRow[] = [
     status: 'confirmed',
   },
   {
+    key: 'national_id',
+    rule: 'Remove Israeli ID (teudat zehut), passport, tax and social insurance numbers.',
+    why: 'An application only needs your name, contact details and CV, and criminals misuse identity details taken from applications.',
+    sources: [
+      'https://www.verbraucherzentrale.de/wissen/digitale-welt/datenschutz/gefaelschte-stellenanzeigen-was-ist-jobscamming-28475',
+    ],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
+  },
+  {
+    key: 'immigration_year',
+    rule: 'Remove the year of immigration (aliyah).',
+    why: 'It points to your origin, and the German guide to discrimination-free hiring says interviewers may not ask about that.',
+    sources: [
+      'https://bzkj.de/resource/blob/239448/267006a6e2cbea8717cdbbaf141e2e6f/leitfaden-fuer-diskriminierungsfreie-einstellungsverfahren-data.pdf',
+    ],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
+  },
+  {
     key: 'date_of_birth',
     rule: 'Keep date and place of birth only if the user supplied them. Never invent them or ask for them.',
     why: 'They were traditionally standard but are no longer required, and age is a ground protected by the AGG.',
@@ -657,13 +738,23 @@ const de: NormRow[] = [
   },
   {
     key: 'section_order',
-    rule: 'Use this order: Personal Details → short Profile (no "I" or "my") → Professional Experience → Further Training → Education → Skills (languages, IT, driving licence, certificates) → Additional Information → place, date and signature. Leave out empty sections.',
+    rule: 'Use this order: Personal Details → short Profile → Professional Experience → Further Training → Education → Skills (languages, IT, driving licence, certificates) → Additional Information → place, date and signature. Leave out empty sections.',
     why: "This order follows the Federal Employment Agency's current model CV.",
     sources: [
       'https://www.arbeitsagentur.de/vor-ort/datei/bewerbungskompass_arbeit_ba273273.pdf',
       'https://www.deutschland.de/en/topic/business/tips-on-applying-for-a-job-in-germany',
     ],
     status: 'confirmed',
+  },
+  {
+    key: 'profile',
+    rule: 'Open the CV with a Profile of a few short sentences on what the person has done and does well, without "I" or "my". Turn an Objective or Summary into this Profile.',
+    why: 'The Federal Employment Agency recommends a short profile because it helps the employer place you quickly.',
+    sources: [
+      'https://www.arbeitsagentur.de/vor-ort/datei/bewerbungskompass_arbeit_ba273273.pdf',
+    ],
+    status: 'confirmed',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'tabular_layout',
@@ -1122,6 +1213,14 @@ const il: NormRow[] = [
     status: 'confirmed',
   },
   {
+    key: 'signature',
+    rule: 'Remove a closing place, date and signature line.',
+    why: 'Signing a CV is a German custom, and the usual Israeli section order has no signature.',
+    sources: [],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
+  },
+  {
     key: 'file_format',
     rule: 'Add a note: Israeli recruiters and agencies often want an editable Word file or an unlocked PDF, never an image or locked PDF. This app saves a text-based PDF; copy the text into Word if an agency asks for .docx.',
     why: 'Recruiters often edit CVs; locked files get skipped.',
@@ -1258,6 +1357,26 @@ const eu: NormRow[] = [
     status: 'confirmed',
   },
   {
+    key: 'national_id',
+    rule: 'Remove Israeli ID (teudat zehut), passport, tax and social security numbers.',
+    why: "The Europass personal details don't include ID numbers, and they are an identity-theft risk.",
+    sources: [
+      EUROPASS_INSTRUCTIONS,
+    ],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
+  },
+  {
+    key: 'immigration_year',
+    rule: 'Remove the year of immigration (aliyah).',
+    why: 'Europass tells users to leave out personal information that is not relevant to their career.',
+    sources: [
+      'https://europass.europa.eu/en/what-type-information-should-i-include-my-europass-profile',
+    ],
+    status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
+  },
+  {
     key: 'sensitive_data',
     rule: 'Remove health, disability, religion or beliefs, and marital status or children. Don\'t add anything that is not relevant to the job.',
     why: 'The Europass portal tells users never to include sensitive personal information such as health or beliefs, or information not relevant to their career.',
@@ -1336,6 +1455,16 @@ const eu: NormRow[] = [
       'https://europass.europa.eu/en/news/new-improvements-europass-tools',
     ],
     status: 'confirmed',
+  },
+  {
+    key: 'hobbies',
+    rule: 'Keep a hobby only if it adds value to the application (e.g. volunteering or team leadership), and remove the rest.',
+    why: 'Europass guidance says to leave out other skills, such as hobbies, that bring no added value to the application.',
+    sources: [
+      EUROPASS_INSTRUCTIONS,
+    ],
+    status: 'confirmed',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'references',
@@ -1548,7 +1677,7 @@ export async function seed(knex: Knex): Promise<void> {
   ]
   const rows = byCountry.flatMap(([code, norms, verifiedOn]) =>
     [
-      ...norms.map((norm) => ({ ...norm, verifiedOn })),
+      ...norms.map((norm) => ({ verifiedOn, ...norm })),
       ...army.filter((norm) => norm.targets.includes(code)),
     ].map((norm) => ({
       country_code: code,
