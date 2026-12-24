@@ -10,7 +10,7 @@ Priority: **Must** ships in the hackathon. **Should** ships if time allows; it's
 | F2 | **Paste a CV** as plain text (up to 20,000 characters), with an optional one-line "kind of job you're applying for" (up to 100 characters). Without the job line the model infers the target from the latest civilian role, and says so in `notes`. Several rules (where army service goes, what to keep) depend on what's relevant to the job. | Must |
 | F3 | **Convert.** The server loads the target country's rules from Postgres, sends them with the CV to Claude, and gets back a structured result: the rewritten CV, a list of changes, questions and notes. Nothing is stored. | Must |
 | F4 | **Explain every change.** Each change shows what was changed, why (the stored rule's `why` text, not the model's wording) and the source links. Rules with status `unverified` carry a "common practice" label. | Must |
-| F5 | **Check the output.** Deterministic checks (regex and word count, defined in the rules data) run on the rewritten CV and show pass or flagged for each one. Nothing is auto-fixed. | Must |
+| F5 | **Check the output.** Deterministic checks (regex and word count, defined in the rules data) run on the rewritten CV and show pass, tip or flagged for each one. Nothing is auto-fixed. | Must |
 | F6 | **Lay it out for the country and save as PDF.** The preview follows the target layout (single column for US, UK and Israel; tabular with a date column and signature block for Germany). "Save as PDF" uses the browser's print dialog, with A4 or US Letter set from the country's `paper_size`. | Must |
 | F7 | **Upload a file.** .docx or text-based .pdf, up to 2 MB, parsed in memory. The extracted text goes into the text box so the user sees and can edit exactly what will be sent. | Should |
 | F8 | **Rate the result.** "Compared with pasting your CV into ChatGPT or another chatbot, this was: Better / About the same / Worse / I didn't try one", a 1–5 score and an optional comment of up to 500 characters. Stored in `ratings`. | Should |
@@ -39,7 +39,7 @@ Priority: **Must** ships in the hackathon. **Should** ships if time allows; it's
 
 **`/result` — Result**
 - Desktop: two columns. On the left, the CV preview (`.cv-sheet`) in the target layout. On the right, a panel with four parts:
-  - **Checks:** one line per check, pass or flagged.
+  - **Checks:** one line per check: pass, tip or flagged. A tip means the dates are fine except for missing months, which the app won't guess.
   - **Questions for you:** facts the app needs and won't guess, such as work authorisation or the reason for a gap.
   - **Changes:** grouped by kind (removed, added, reworded, reordered, reformatted, flagged). Each shows what, why and source links, plus the "common practice" label where the rule is unverified.
   - **Notes:** for example "German employers usually expect the CV in German" or "Check your army details are cleared for publication".
@@ -87,7 +87,7 @@ Rules for every route:
 | `changes[]` | `kind`, `what`, `ruleKey`, plus `why`, `sources[]` and `status` joined from `norms` by `ruleKey` (`null` if the model cited an unknown key; shown as "General edit") | model + server |
 | `questions[]` | `text`, `ruleKey` | model |
 | `notes[]` | `text`, `ruleKey` | model |
-| `checks[]` | `ruleKey`, `result` (pass \| flagged), `detail` | server (deterministic) |
+| `checks[]` | `ruleKey`, `result` (pass \| tip \| flagged), `detail` | server (deterministic) |
 | `meta` | `model`, `country`, `paperSize`, `documentName` | server |
 
 ### Redux (Redux Toolkit; `createSlice` and `createAsyncThunk`, no RTK Query)
@@ -168,7 +168,7 @@ Deliberately absent: users, sessions, saved CVs or conversions, and the extracte
   - If parsing fails, or the response stops early, the server retries once within the same deadline (with `max_tokens` 16,000 for truncation). Both limits stay under the SDK's non-streaming ceiling (about 21,000 tokens, its 10-minute expected-time cap), so no streaming is needed.
   - A `refusal` returns 422 with a plain message. Any other failure returns 502.
   - The text stays in the browser so the user can retry.
-- **Threshold and below-threshold behaviour:** the LLM gives no confidence score. Its uncertainty goes into `questions` (facts it needs) and `notes`. The deterministic checks (F5) then verify the output against the rules. Each check is either pass or flagged; a flag is shown to the user and never auto-fixed. Checks are code, not a model, so there is no "unsure" state.
+- **Threshold and below-threshold behaviour:** the LLM gives no confidence score. Its uncertainty goes into `questions` (facts it needs) and `notes`. The deterministic checks (F5) then verify the output against the rules. Each check is pass, tip or flagged; a tip or a flag is shown to the user and never auto-fixed. Checks are code, not a model, so there is no "unsure" state.
 - **Fallback:** none in v1. If the API is down, the user sees a clear error and a retry button. A second provider isn't worth it for the hackathon.
 - **Cost:**
   - Input is about 6,000 tokens (system prompt and rules about 3,000, CV 1,500–3,000), about $0.012.
@@ -182,7 +182,7 @@ Deliberately absent: users, sessions, saved CVs or conversions, and the extracte
 
 **F5, the checks: deterministic code, not AI.** A small interpreter runs each rule's `check_def` JSON against the rewritten CV.
 - `absent`, `present` and `max_words` work on the plain-text rendering of the CV.
-- `all_dates_match` works on each `entries[].dates` value. It splits the value on "–" or "-", and each part must match the pattern or be an allowed word ("Present", or "since MM/YYYY").
+- `all_dates_match` works on each `entries[].dates` value. It splits the value on "–" or "-", and each part must match the pattern or be an allowed word ("Present", or "since MM/YYYY"). A rule can also give a `yearOnly` pattern: dates that only lack months then show as a tip ("Add months if you know them") instead of a flag.
 - There are 27 checks for about 140 rules. They cover the rules that text can verify; the rest rely on the prompt and the user's own read.
 
 **Decision model (Jev): not used.** v1 has no classify, score or route feature that needs one; verification is deterministic. Revisit if a feature like "does this still read as an Israeli CV?" is wanted.

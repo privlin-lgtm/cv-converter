@@ -8,6 +8,8 @@ const NOT_SAVED_NOTICE = "Results aren't saved, by design. Paste your CV again t
 
 const KINDS: ResultChange['kind'][] = ['removed', 'added', 'reworded', 'reordered', 'reformatted', 'flagged']
 
+const CHECK_LABELS = { pass: 'Pass', tip: 'Tip', flagged: 'Flagged' }
+
 const PLACEHOLDER = /\[[^[\]\n]+\]/g
 const BARE_DATE_PLACEHOLDER = /\b(?:MM|DD|YYYY)\b/g
 const UNSAFE_IN_FILE_NAME = /[\\/:*?"<>|\p{Cc}]/gu
@@ -80,7 +82,7 @@ function ResultPage() {
             <ul className="checks">
               {checks.map((check) => (
                 <li key={check.ruleKey} className="check">
-                  <span className={`badge badge-${check.result}`}>{check.result === 'pass' ? 'Pass' : 'Flagged'}</span>
+                  <span className={`badge badge-${check.result}`}>{CHECK_LABELS[check.result]}</span>
                   <div>
                     <p className="check-rule">{check.rule}</p>
                     <p className="check-detail">{check.detail}</p>

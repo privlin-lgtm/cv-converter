@@ -138,6 +138,18 @@ describe('checks panel', () => {
     expect(screen.queryByText('max_words')).not.toBeInTheDocument()
   })
 
+  it('shows year-only dates as a tip, not a flag', () => {
+    renderResult({
+      ...US_RESULT,
+      checks: [{ ruleKey: 'date_format', rule: 'Write dates as Mon YYYY.', result: 'tip', detail: 'Add months if you know them: "2012 – 2013"' }],
+    })
+
+    const tip = screen.getByText('Write dates as Mon YYYY.').closest('li')!
+    expect(within(tip).getByText('Tip')).toHaveClass('badge-tip')
+    expect(within(tip).getByText('Add months if you know them: "2012 – 2013"')).toBeInTheDocument()
+    expect(screen.queryByText('Flagged')).not.toBeInTheDocument()
+  })
+
   it('lists the panel parts in order, with the questions and notes', () => {
     renderResult(US_RESULT)
 

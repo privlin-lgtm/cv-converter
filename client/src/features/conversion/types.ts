@@ -50,7 +50,7 @@ export interface KeyedText {
 export interface CheckResult {
   ruleKey: string
   rule: string
-  result: 'pass' | 'flagged'
+  result: 'pass' | 'tip' | 'flagged'
   detail: string
 }
 

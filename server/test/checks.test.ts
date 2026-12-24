@@ -103,6 +103,20 @@ describe('runCheck', () => {
     expect(runCheck('date_format', ilDates, cvWith(['2021–today'])).result).toBe('flagged')
   })
 
+  it('all_dates_match gives a tip when dates only lack months, and still flags a wrong format', () => {
+    const check: CheckDef = { ...deDates, yearOnly: '^(19|20)\\d{2}$' }
+    expect(runCheck('date_format', check, cvWith(['2012 – 2013', '03/2019 – 2021', '06/2021 – 08/2022']))).toEqual({
+      ruleKey: 'date_format',
+      result: 'tip',
+      detail: 'Add months if you know them: "2012 – 2013", "03/2019 – 2021"',
+    })
+    expect(runCheck('date_format', check, cvWith(['2012 – 2013', 'Mar 2019 – 2021']))).toEqual({
+      ruleKey: 'date_format',
+      result: 'flagged',
+      detail: 'Dates not in the expected format: "Mar 2019 – 2021". Add months if you know them: "2012 – 2013"',
+    })
+  })
+
   it('all_dates_match skips entries without dates', () => {
     expect(runCheck('date_format', ilDates, cvWith(['']))).toEqual({
       ruleKey: 'date_format',

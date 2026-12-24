@@ -525,6 +525,10 @@ button:disabled {
 
 .badge-practice {
   margin-left: 0.5rem;
+}
+
+.badge-tip,
+.badge-practice {
   color: #5b4a00;
   background: #fff6d6;
   border-color: #e5cf7a;

@@ -67,9 +67,16 @@ describe('norms seed', () => {
     ['US', 'contact_details', 'country code'],
     ['US', 'date_format', 'month-and-year'],
     ['GB', 'date_format', 'One date style'],
+    ['GB', 'references', 'optional'],
+    ['US', 'spelling', 'one style'],
   ])('the reason for %s %s explains "%s"', async (code, key, text) => {
     const row: { why: string } | undefined = await db('norms').where({ country_code: code, key }).first('why')
     expect(row?.why).toContain(text)
+  })
+
+  it.each(['national_id', 'paper_size', 'spelling'])('the US %s rule has a source', async (key) => {
+    const row: { sources: string[] } = await db('norms').where({ country_code: 'US', key }).first('sources')
+    expect(row.sources.length).toBeGreaterThan(0)
   })
 
   it('marks every rule without a source as unverified', async () => {
@@ -105,7 +112,7 @@ describe('norms seed', () => {
     expect(runCheck('language_levels', row.check_def, cvWith('Cut idle hours', 'English ★★★★☆')).result).toBe('flagged')
   })
 
-  it.each(['US', 'GB'])('the %s date check flags year-only and numeric dates and accepts Mon YYYY with Present', async (code) => {
+  it.each(['US', 'GB'])('the %s date check accepts Mon YYYY with Present, gives a tip for missing months and flags other formats', async (code) => {
     const row: { check_def: CheckDef } = await db('norms')
       .where({ country_code: code, key: 'date_format' })
       .first('check_def')
@@ -123,9 +130,27 @@ describe('norms seed', () => {
 
     expect(row.check_def.type).toBe('all_dates_match')
     expect(runCheck('date_format', row.check_def, cvWith(['Mar 2021 – Aug 2024', 'Sep 2024 – Present'])).result).toBe('pass')
-    expect(runCheck('date_format', row.check_def, cvWith(['2021 – 2024'])).result).toBe('flagged')
+    expect(runCheck('date_format', row.check_def, cvWith(['2021 – 2024', '[Mon] 2021 – Present'])).result).toBe('tip')
     expect(runCheck('date_format', row.check_def, cvWith(['03/2021 – 08/2024'])).result).toBe('flagged')
-    expect(runCheck('date_format', row.check_def, cvWith(['Mar 2021 – Aug 2024', '2019'])).result).toBe('flagged')
+    expect(runCheck('date_format', row.check_def, cvWith(['Mar 2021 – Aug 2024', '2019'])).result).toBe('tip')
+  })
+
+  it.each([
+    ['03/2021 – 08/2024', 'pass'],
+    ['since 09/2024', 'pass'],
+    ['2021 – 2024', 'tip'],
+    ['since 2024', 'tip'],
+    ['[MM]/2018 – [MM]/2021', 'tip'],
+    ['since [MM]/2021', 'tip'],
+    ['Mar 2021 – Aug 2024', 'flagged'],
+    ['2021 – Present', 'flagged'],
+  ])('the German date check on "%s" is %s', async (dates, expected) => {
+    const row: { check_def: CheckDef } = await db('norms').where({ country_code: 'DE', key: 'date_format' }).first('check_def')
+    const cv: Cv = {
+      header: { name: 'Dana Example', headline: '', contactLines: [] },
+      sections: [{ kind: 'experience', heading: 'Experience', text: '', entries: [{ dates, title: '', organisation: '', location: '', lines: [] }] }],
+    }
+    expect(runCheck('date_format', row.check_def, cv).result).toBe(expected)
   })
 
   const personalCv = (lines: string[]): Cv => ({
