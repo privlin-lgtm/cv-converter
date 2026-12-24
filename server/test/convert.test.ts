@@ -42,7 +42,7 @@ const validOutput: ModelOutput = {
   notes: [],
 }
 
-function message(text: string, stopReason: Anthropic.StopReason = 'end_turn'): Anthropic.Message {
+function message(text: string, stopReason: string = 'end_turn'): Anthropic.Message {
   return {
     id: 'msg_test',
     type: 'message',
@@ -178,6 +178,38 @@ describe('POST /api/convert', () => {
     const res = await post(model.send, ilToUs)
     expect(res.status).toBe(200)
     expect(model.calls.map((call) => call.max_tokens)).toEqual([12000, 16000])
+  })
+
+  it.each(['schema_enforcement_failed', 'model_context_window_exceeded'])(
+    'discards a %s response even when its JSON is valid, and retries once',
+    async (stopReason) => {
+      const discarded = { ...validOutput, notes: [{ text: 'From the discarded response', ruleKey: '' }] }
+      const model = fakeModel(message(JSON.stringify(discarded), stopReason), message(JSON.stringify(validOutput)))
+      const res = await post(model.send, ilToUs)
+      expect(res.status).toBe(200)
+      expect(JSON.stringify(res.body)).not.toContain('From the discarded response')
+      expect(model.calls.map((call) => call.max_tokens)).toEqual([12000, 12000])
+    },
+  )
+
+  it('returns 502 and logs the stop reason when schema enforcement fails twice', async () => {
+    const model = fakeModel(message('', 'schema_enforcement_failed'))
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(502)
+    expect(model.calls).toHaveLength(2)
+    expect(error.mock.calls.flat().join('\n')).toContain('schema_enforcement_failed')
+  })
+
+  it('reads the JSON from the last text block, past thinking and earlier text', async () => {
+    const reply = message(JSON.stringify(validOutput))
+    reply.content = [
+      { type: 'thinking', thinking: '', signature: 'test' },
+      { type: 'text', text: 'Here is the CV.', citations: null },
+      ...reply.content,
+    ]
+    const res = await post(fakeModel(reply).send, ilToUs)
+    expect(res.status).toBe(200)
+    expect(res.body.cv).toEqual(validOutput.cv)
   })
 
   it('returns 422 on a refusal, without retrying', async () => {

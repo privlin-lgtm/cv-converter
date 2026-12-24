@@ -51,7 +51,7 @@ const sendWithSdk: SendMessage = (params, signal) => {
 }
 
 function parseOutput(message: Anthropic.Message): ModelOutput | null {
-  const text = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
+  const text = message.content.findLast((block) => block.type === 'text')?.text ?? ''
   try {
     const parsed = modelOutputSchema.safeParse(JSON.parse(text))
     return parsed.success ? parsed.data : null
@@ -65,7 +65,7 @@ function describe(err: unknown): string {
   return err instanceof Error ? err.constructor.name : 'unknown error'
 }
 
-// One deadline covers every attempt. Retries once if the output fails Zod or is cut off at max_tokens.
+// One deadline covers every attempt. Retries once if the output fails Zod or the response stops before end_turn.
 export async function convertWithModel(prompt: Prompt, options: ModelOptions = {}): Promise<ModelResult> {
   const send = options.send ?? sendWithSdk
   const model = options.model ?? requireEnv('ANTHROPIC_MODEL')
@@ -102,6 +102,10 @@ export async function convertWithModel(prompt: Prompt, options: ModelOptions = {
       if (message.stop_reason === 'max_tokens') {
         maxTokens = MAX_TOKENS_RETRY
         lastProblem = 'max_tokens'
+        continue
+      }
+      if (message.stop_reason !== 'end_turn') {
+        lastProblem = message.stop_reason ?? 'no stop reason'
         continue
       }
       const output = parseOutput(message)

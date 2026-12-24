@@ -35,7 +35,7 @@ Paul Rivlin, solo ([GitHub: privlin-lgtm](https://github.com/privlin-lgtm)).
 - Node.js with Express 5
 - PostgreSQL with Knex
 - Zod for validation
-- The Claude API through the Anthropic TypeScript SDK, with structured output (the model comes from `ANTHROPIC_MODEL`, set to `claude-sonnet-5-5` in `server/.env.example`)
+- The Claude API through the Anthropic TypeScript SDK, with structured output (the model comes from `ANTHROPIC_MODEL`, set to `claude-sonnet-5-6` in `server/.env.example`)
 - Vitest, Testing Library and supertest for tests
 - oxlint for linting
 - GitHub Actions for CI
