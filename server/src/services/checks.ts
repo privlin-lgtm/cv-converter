@@ -3,7 +3,7 @@ import type { Cv } from '../schemas/modelOutput.js'
 
 export interface CheckResult {
   ruleKey: string
-  result: 'pass' | 'flagged'
+  result: 'pass' | 'tip' | 'flagged'
   detail: string
 }
 
@@ -42,13 +42,20 @@ export function runCheck(ruleKey: string, check: CheckDef, cv: Cv): CheckResult 
       return words <= check.max ? pass(detail) : flag(detail)
     }
     case 'all_dates_match': {
-      const allowed = [check.pattern, ...check.allow].map((pattern) => new RegExp(pattern))
+      const allowed = [check.pattern, ...check.allow]
       const dates = cv.sections.flatMap((section) => section.entries.map((entry) => entry.dates.trim())).filter(Boolean)
-      const wrong = dates.filter((value) =>
-        value.split(/\s*[–-]\s*/).some((part) => !allowed.some((pattern) => pattern.test(part.trim()))),
-      )
-      if (wrong.length > 0) return flag(`Dates not in the expected format: ${wrong.map((d) => `"${d}"`).join(', ')}`)
-      return pass(dates.length > 0 ? `All ${dates.length} dates match` : 'No dated entries')
+      const matches = (value: string, patterns: string[]) =>
+        value.split(/\s*[–-]\s*/).every((part) => patterns.some((pattern) => new RegExp(pattern).test(part.trim())))
+      const quote = (values: string[]) => values.map((d) => `"${d}"`).join(', ')
+      const failing = dates.filter((value) => !matches(value, allowed))
+      if (failing.length === 0) return pass(dates.length > 0 ? `All ${dates.length} dates match` : 'No dated entries')
+      const wrong = failing.filter((value) => !matches(value, check.yearOnly ? [...allowed, check.yearOnly] : allowed))
+      const monthless = failing.filter((value) => !wrong.includes(value))
+      const details = [
+        wrong.length > 0 && `Dates not in the expected format: ${quote(wrong)}`,
+        monthless.length > 0 && `Add months if you know them: ${quote(monthless)}`,
+      ].filter(Boolean)
+      return { ruleKey, result: wrong.length > 0 ? 'flagged' : 'tip', detail: details.join('. ') }
     }
   }
 }

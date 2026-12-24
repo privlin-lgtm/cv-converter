@@ -19,7 +19,7 @@ export const checkDefSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('absent'), pattern, flags }),
   z.strictObject({ type: z.literal('present'), pattern, flags }),
   z.strictObject({ type: z.literal('max_words'), max: z.number().int().positive() }),
-  z.strictObject({ type: z.literal('all_dates_match'), pattern, allow: z.array(pattern) }),
+  z.strictObject({ type: z.literal('all_dates_match'), pattern, allow: z.array(pattern), yearOnly: pattern.optional() }),
 ])
 
 export type CheckDef = z.infer<typeof checkDefSchema>

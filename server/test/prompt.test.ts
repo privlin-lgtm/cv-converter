@@ -90,6 +90,8 @@ describe('buildPrompt', () => {
     expect(SYSTEM_PROMPT).toContain('Never output classified military detail')
     expect(SYSTEM_PROMPT).toContain('cite only keys from that list')
     expect(SYSTEM_PROMPT).toContain('infer it from the latest civilian role')
+    expect(SYSTEM_PROMPT).toContain('Never write it in the CV as the job applied for.')
+    expect(SYSTEM_PROMPT).toContain('write that placeholder and still ask')
   })
 
   it('cites a rule only when its text and its reason both explain the change', () => {

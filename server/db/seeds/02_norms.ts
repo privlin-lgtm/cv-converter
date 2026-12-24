@@ -27,6 +27,18 @@ const FIELD_START = '(?<=^|[\\n:,;|•·]\\s*)'
 const MARITAL_STATUS = `\\b(?:marital|family|civil)\\s+status\\b|${FIELD_START}(?:married|single|divorced|widowed)(?=\\s*(?:$|[\\n,;|•·.(/])|\\s+(?:with|no)\\s)`
 const CHILDREN = `${FIELD_START}(?:\\d|one|two|three|four|five|six|no)\\s+(?:children|kids)(?=\\s*(?:$|[\\n,;|•·.)]))|${FIELD_START}(?:children|kids)\\s*:|\\b(?:father|mother)\\s+of\\s+(?:\\d|one|two|three|four|five|six)\\b`
 
+const MON_YYYY_DATES: CheckDef = {
+  type: 'all_dates_match',
+  pattern: '^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (19|20)\\d{2}$',
+  allow: ['^Present$'],
+  yearOnly: '^(\\[[A-Za-z]+\\] )?(19|20)\\d{2}$',
+}
+
+const LSE_US_RESUME = [
+  'https://info.lse.ac.uk/current-students/careers/information-and-resources/country-profiles/us',
+  'https://blogs.lse.ac.uk/careers/2016/03/15/writing-resumes-for-roles-in-north-america/',
+]
+
 const us: NormRow[] = [
   {
     key: 'document_name',
@@ -61,8 +73,9 @@ const us: NormRow[] = [
     key: 'paper_size',
     rule: 'Set page size to US Letter (8.5 × 11 in), not A4.',
     why: 'US printers and readers use Letter.',
-    sources: [],
-    status: 'unverified',
+    sources: LSE_US_RESUME,
+    status: 'confirmed',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'photo',
@@ -119,8 +132,9 @@ const us: NormRow[] = [
     key: 'national_id',
     rule: 'Remove Social Security, passport and Israeli ID (teudat zehut) numbers.',
     why: "They aren't needed until hiring paperwork, and they are an identity-theft risk.",
-    sources: [],
+    sources: ['https://consumer.georgia.gov/consumer-topics/identity-theft-information-job-seekers'],
     status: 'unverified',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'address',
@@ -208,11 +222,7 @@ const us: NormRow[] = [
       'https://careerservices.fas.harvard.edu/resources/hes-create-impactful-resumes-and-cover-letters/',
     ],
     status: 'unverified',
-    check: {
-      type: 'all_dates_match',
-      pattern: '^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (19|20)\\d{2}$',
-      allow: ['^Present$'],
-    },
+    check: MON_YYYY_DATES,
   },
   {
     key: 'bullet_style',
@@ -282,9 +292,10 @@ const us: NormRow[] = [
   {
     key: 'spelling',
     rule: 'Use US spelling (organize, center, program).',
-    why: 'British spelling reads as foreign to US employers.',
-    sources: [],
-    status: 'unverified',
+    why: 'American spelling matches how US employers write. They will understand British spelling too, so the main thing is to use one style throughout.',
+    sources: LSE_US_RESUME,
+    status: 'confirmed',
+    verifiedOn: REASONS_VERIFIED_ON,
   },
   {
     key: 'currency',
@@ -529,11 +540,7 @@ const gb: NormRow[] = [
       'https://www.careers.ox.ac.uk/cvs',
     ],
     status: 'unverified',
-    check: {
-      type: 'all_dates_match',
-      pattern: '^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (19|20)\\d{2}$',
-      allow: ['^Present$'],
-    },
+    check: MON_YYYY_DATES,
   },
   {
     key: 'bullets',
@@ -589,7 +596,7 @@ const gb: NormRow[] = [
   {
     key: 'references',
     rule: 'Remove referee names and contact details. At most write "References available on request", and drop that line if space is short.',
-    why: 'Employers ask for referees later, usually when they make an offer.',
+    why: 'Employers ask for referees later, usually when they make an offer. The line "References available on request" is optional, because most employers assume it.',
     sources: [
       'https://nationalcareers.service.gov.uk/careers-advice/cv-sections',
       'https://www.prospects.ac.uk/careers-advice/cvs-and-cover-letters/how-to-write-a-cv',
@@ -786,7 +793,12 @@ const de: NormRow[] = [
       'https://www.bfit.uni-koeln.de/sites/wiso_career/pdf/Allgemeines_UEbergreifendes/Bewerbungshilfen/Kurzinfo_Lebenslauf.pdf',
     ],
     status: 'confirmed',
-    check: { type: 'all_dates_match', pattern: '^\\d{2}/(19|20)\\d{2}$', allow: ['^since \\d{2}/(19|20)\\d{2}$'] },
+    check: {
+      type: 'all_dates_match',
+      pattern: '^\\d{2}/(19|20)\\d{2}$',
+      allow: ['^since \\d{2}/(19|20)\\d{2}$'],
+      yearOnly: '^(since )?(\\[?MM\\]?/)?(19|20)\\d{2}$',
+    },
   },
   {
     key: 'current_role_date',
@@ -1410,7 +1422,7 @@ const eu: NormRow[] = [
   },
   {
     key: 'headline_about_me',
-    rule: 'Under Personal information, add "Job applied for" (the target role) and a short "About me" of 2–4 sentences with no "I" or "my", tailored to the role.',
+    rule: 'Under Personal information, add "Job applied for" (the target role) and a short "About me" of 2–4 sentences with no "I" or "my", tailored to the role. If no kind of job was given, never guess it: write the placeholder "[Job applied for]" as its value and ask for the job in the questions.',
     why: 'HR staff surveyed by the Hungarian Europass centre found the "job applied for" line the most useful section, and Europass guidance says to tailor each CV.',
     sources: [
       EUROPASS_INSTRUCTIONS,
