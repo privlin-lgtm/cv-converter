@@ -27,7 +27,7 @@ describe('norms seed', () => {
       { country_code: 'EU', count: '33' },
       { country_code: 'GB', count: '39' },
       { country_code: 'IL', count: '35' },
-      { country_code: 'US', count: '41' },
+      { country_code: 'US', count: '42' },
     ])
   })
 
@@ -36,11 +36,12 @@ describe('norms seed', () => {
     ['GB', 'id_numbers', 'Israeli ID'],
     ['DE', 'national_id', 'Israeli ID'],
     ['EU', 'national_id', 'Israeli ID'],
+    ['US', 'immigration_year', 'aliyah'],
     ['GB', 'immigration_year', 'aliyah'],
     ['DE', 'immigration_year', 'aliyah'],
     ['EU', 'immigration_year', 'aliyah'],
     ['GB', 'marital_status_gender', 'children'],
-    ['DE', 'profile', 'Objective'],
+    ['DE', 'profile', 'After Personal Details'],
     ['EU', 'hobbies', 'hobby'],
     ['US', 'headline', 'job title'],
     ['GB', 'headline', 'job title'],
@@ -168,6 +169,9 @@ describe('norms seed', () => {
 
   it.each([
     ['US', 'personal_status'],
+    ['GB', 'marital_status_gender'],
+    ['DE', 'marital_status'],
+    ['EU', 'sensitive_data'],
     ['IL', 'marital_status'],
   ])('the %s %s check also flags children without a marital status', async (code, key) => {
     const row: { check_def: CheckDef } = await db('norms').where({ country_code: code, key }).first('check_def')
