@@ -54,6 +54,24 @@ describe('norms seed', () => {
     expect((await why('US', 'spelling')).rule).not.toContain('USD')
   })
 
+  it.each([
+    ['DE', 'application_package', 'Lebenslauf'],
+    ['DE', 'personal_data_block', 'country code'],
+    ['DE', 'application_language', 'in English'],
+    ['EU', 'document_name', 'Curriculum Vitae'],
+    ['EU', 'personal_information', 'city and country'],
+    ['EU', 'application_language', 'in English'],
+    ['IL', 'references', 'referees later'],
+    ['IL', 'education', 'only the degree'],
+    ['IL', 'language_levels', 'own section'],
+    ['US', 'contact_details', 'country code'],
+    ['US', 'date_format', 'month-and-year'],
+    ['GB', 'date_format', 'One date style'],
+  ])('the reason for %s %s explains "%s"', async (code, key, text) => {
+    const row: { why: string } | undefined = await db('norms').where({ country_code: code, key }).first('why')
+    expect(row?.why).toContain(text)
+  })
+
   it('marks every rule without a source as unverified', async () => {
     const rows = await db('norms').where({ status: 'confirmed' }).whereRaw('cardinality(sources) = 0').select('country_code', 'key')
     expect(rows).toEqual([])

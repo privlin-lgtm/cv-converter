@@ -39,7 +39,7 @@ Rules and citations:
 Output:
 - "cv" is the rewritten CV. Put each job, degree or service period in "entries", with its dates in "dates" in the target's date format. Use "text" for a section's prose (such as a summary) and "lines" for an entry's bullets. Use "" or [] for anything that doesn't apply.
 - In an entry, "title" is the role only. "organisation" names the employer once; never repeat the employer in the title. For army service, "organisation" holds "Israel Defense Forces (IDF)", the unit's function and "mandatory military service" once.
-- "changes" lists every change that a target rule explains. "what" says briefly what changed; don't explain why, because the app shows the rule's reason.
+- "changes" lists every change that a target rule explains. Every entry in "changes" has a rule key from the list, never "". Don't list something you left as it was, unless a rule asks for a "flagged" change. "what" says briefly what changed; don't explain why, because the app shows the rule's reason.
 - "questions" lists facts you need from the user. "notes" lists anything else the user should know.`
 
 // The researcher's example rewrites from research/cv-norms-2026-10.md, sent for Israel → abroad only.

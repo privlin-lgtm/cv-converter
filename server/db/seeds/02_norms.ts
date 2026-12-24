@@ -135,7 +135,7 @@ const us: NormRow[] = [
   {
     key: 'contact_details',
     rule: 'Header: name, phone with country code, professional email, city/state and LinkedIn URL. Add GitHub or a portfolio if relevant.',
-    why: 'Missing contact details is one of the top résumé mistakes.',
+    why: 'Missing contact details is one of the top résumé mistakes, and calling you from the US takes the country code.',
     sources: [
       'https://career.unm.edu/career-tools/resumeguide2024.pdf',
       'https://careerservices.fas.harvard.edu/resources/hes-create-impactful-resumes-and-cover-letters/',
@@ -193,7 +193,7 @@ const us: NormRow[] = [
   {
     key: 'date_format',
     rule: 'Write dates as Mon YYYY – Mon YYYY (e.g. Mar 2021 – Aug 2024), with "Present" for current roles. Put dates at the end of the line, and never use DD/MM/YYYY.',
-    why: 'US readers misread day-first dates.',
+    why: 'One clear month-and-year style is easy to scan, and US readers misread day-first dates.',
     sources: [
       'https://careerservices.fas.harvard.edu/resources/hes-create-impactful-resumes-and-cover-letters/',
     ],
@@ -514,7 +514,7 @@ const gb: NormRow[] = [
   {
     key: 'date_format',
     rule: 'Write date ranges as "Mon YYYY – Mon YYYY" and the current job as "Sep 2021 – Present". No all-number dates. Use one format throughout.',
-    why: 'Month names avoid confusion between UK and US day/month order.',
+    why: 'One date style throughout is easy to scan, and month names avoid confusion between UK and US day/month order.',
     sources: [
       'https://www.careers.ox.ac.uk/cvs',
     ],
@@ -634,7 +634,7 @@ const de: NormRow[] = [
   {
     key: 'application_package',
     rule: 'Title the document "Curriculum Vitae" (Lebenslauf) and lay it out as a tabular CV. Output only the CV. Add a note that a full application also includes a cover letter (Anschreiben, often only if requested), Arbeitszeugnisse (employer references) and certificate copies; the app produces none of these. Don\'t suggest a paper Bewerbungsmappe.',
-    why: 'German employers judge the whole package, including employer references.',
+    why: 'Lebenslauf is the German word for a CV, and it is usually set out as a table. Employers judge the whole package, including employer references.',
     sources: [
       'https://www.make-it-in-germany.com/en/jobs/it-specialist-in-germany/how-to-get-started',
       'https://www.deutschland.de/en/topic/business/tips-on-applying-for-a-job-in-germany',
@@ -677,7 +677,7 @@ const de: NormRow[] = [
   {
     key: 'personal_data_block',
     rule: 'Open with "Personal Details" (Persönliche Daten) in the body of the page, not the page header. Include name, postal address, phone with country code (e.g. +972) and a professional email. The target job title may go under the name.',
-    why: 'Recruiters and application software look for contact details at the top.',
+    why: 'Recruiters and application software look for contact details at the top, and calling you from Germany takes the country code.',
     sources: [
       'https://www.arbeitsagentur.de/vor-ort/datei/bewerbungskompass_arbeit_ba273273.pdf',
       'https://info.lse.ac.uk/current-students/careers/information-and-resources/country-profiles/germany',
@@ -897,7 +897,7 @@ const de: NormRow[] = [
   {
     key: 'application_language',
     rule: 'Output in English (v1), with a note that employers generally expect German unless the ad is in English or the company asks for English. Any German version should be checked by a native speaker.',
-    why: 'German is the default working language for most employers.',
+    why: 'This app writes every CV in English for now. German is the default working language for most employers, so check what the ad asks for.',
     sources: [
       'https://www.make-it-in-germany.com/en/jobs/it-specialist-in-germany/how-to-get-started',
       'https://www.deutschland.de/en/topic/business/tips-on-applying-for-a-job-in-germany',
@@ -1110,7 +1110,7 @@ const il: NormRow[] = [
   {
     key: 'language_levels',
     rule: 'Own section, one line per language, one level word: Native, Fluent, Conversational, Basic. Never inflate.',
-    why: 'Overstated languages get exposed at interview.',
+    why: 'Israeli guides give languages their own section, and overstated languages get exposed at interview.',
     sources: [
       'https://www.nbn.org.il/life-in-israel/employment/managing-the-job-search/career-guidance-for-students-managing-the-job-search-employment/adjusting-your-resume-for-the-israeli-market/',
       'https://www.telfed.org.il/resume-writing-for-the-israeli-job-market/',
@@ -1132,7 +1132,7 @@ const il: NormRow[] = [
   {
     key: 'education',
     rule: 'Degree abbreviation (B.A., B.Sc., M.A., M.Sc., Ph.D.), field, institution, country, year; drop high school once a degree exists.',
-    why: 'A foreign institution needs its country to be understood.',
+    why: 'The Telfed guide lists only the degree for graduates, and a foreign institution needs its country to be understood.',
     sources: [
       'https://www.nbn.org.il/life-in-israel/employment/managing-the-job-search/career-guidance-for-students-managing-the-job-search-employment/adjusting-your-resume-for-the-israeli-market/',
       'https://www.telfed.org.il/resume-writing-for-the-israeli-job-market/',
@@ -1203,7 +1203,7 @@ const il: NormRow[] = [
   {
     key: 'references',
     rule: 'No referee names or contacts; optionally end with "References available upon request".',
-    why: 'This line is standard in Israel.',
+    why: 'The Telfed guide says to give referees later, so nobody is contacted without your knowledge. The line itself is standard in Israel.',
     sources: [
       'https://drushim.co.il/article/13/',
       'https://www.drushim.co.il/article/118/',
@@ -1278,7 +1278,7 @@ const eu: NormRow[] = [
   {
     key: 'document_name',
     rule: 'Title the document "Curriculum Vitae" and head it with the person\'s name. Call it a Europass-style CV in notes to the user. Never add the Europass logo or say the CV was made with the official Europass tool.',
-    why: 'Employers recognise the Europass layout, but the app does not produce the official tool\'s output, and the official output carries the Europass logo.',
+    why: "Curriculum Vitae is the full form of CV, the name Europass uses. The Europass logo belongs to the official tool's output, which this app does not produce.",
     sources: [
       'https://europass.europa.eu/en/create-europass-cv',
       'https://www.omnia.fi/en/media/507/download',
@@ -1339,7 +1339,7 @@ const eu: NormRow[] = [
   {
     key: 'personal_information',
     rule: 'Open with Personal information: name, a contactable address including the country (city and country is enough), phone in international format with a "+" and country code (e.g. +972 50 123 4567), and email. Only name and surname are required by the tool.',
-    why: 'Recruiters abroad need to reach you, and the international format works from any country.',
+    why: 'Europass only requires your name, so city and country is enough of an address. Recruiters abroad need to reach you, and the international phone format works from any country.',
     sources: [
       EUROPASS_INSTRUCTIONS,
       'https://europass.europa.eu/en/do-i-need-complete-all-sections-europass-profile',
@@ -1490,7 +1490,7 @@ const eu: NormRow[] = [
   {
     key: 'application_language',
     rule: 'Write the CV in English. Add a note that many employers expect the local language unless the ad is in English, and that the Europass tool can produce the same CV in 31 languages.',
-    why: 'EURES country guides often ask for a CV in the local language, and the Europass tool supports 31 languages.',
+    why: 'This app writes every CV in English for now. EURES country guides often ask for a CV in the local language, and the Europass tool supports 31 languages.',
     sources: [
       eures('croatia'),
       eures('netherlands'),

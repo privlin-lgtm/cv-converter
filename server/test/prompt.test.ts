@@ -115,6 +115,8 @@ describe('buildPrompt', () => {
   it('sends edits that no rule explains to notes, and cut-off text to questions', () => {
     expect(SYSTEM_PROMPT).toContain('leave it out of "changes" and say in "notes" what you changed')
     expect(SYSTEM_PROMPT).toContain('ask for the missing words in "questions"')
+    expect(SYSTEM_PROMPT).toContain('Every entry in "changes" has a rule key from the list, never ""')
+    expect(SYSTEM_PROMPT).toContain("Don't list something you left as it was")
     expect(SYSTEM_PROMPT).not.toContain('"changes" lists every change you made')
   })
 
