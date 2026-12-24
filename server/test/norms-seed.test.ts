@@ -35,6 +35,7 @@ describe('norms seed', () => {
     ['GB', 'marital_status_gender', 'children'],
     ['DE', 'profile', 'Objective'],
     ['EU', 'hobbies', 'hobby'],
+    ['EU', 'headline_about_me', '[Job applied for]'],
     ['US', 'headline', 'job title'],
     ['GB', 'headline', 'job title'],
     ['US', 'skills', 'Skills section'],

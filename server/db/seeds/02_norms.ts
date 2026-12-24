@@ -1415,7 +1415,7 @@ const eu: NormRow[] = [
   },
   {
     key: 'headline_about_me',
-    rule: 'Under Personal information, add "Job applied for" (the target role) and a short "About me" of 2–4 sentences with no "I" or "my", tailored to the role.',
+    rule: 'Under Personal information, add "Job applied for" (the target role) and a short "About me" of 2–4 sentences with no "I" or "my", tailored to the role. If no kind of job was given, never guess it: write the placeholder "[Job applied for]" as its value and ask for the job in the questions.',
     why: 'HR staff surveyed by the Hungarian Europass centre found the "job applied for" line the most useful section, and Europass guidance says to tailor each CV.',
     sources: [
       EUROPASS_INSTRUCTIONS,
