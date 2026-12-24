@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '../src/db.js'
 import { checkDefSchema, type CheckDef } from '../src/schemas/checkDef.js'
 import type { Cv } from '../src/schemas/modelOutput.js'
@@ -9,6 +9,13 @@ afterAll(async () => {
 })
 
 describe('norms seed', () => {
+  let rules: { country_code: string; key: string; rule: string; why: string }[]
+  const norm = (code: string, key: string) => rules.find((row) => row.country_code === code && row.key === key)
+
+  beforeAll(async () => {
+    rules = await db('norms').select('country_code', 'key', 'rule', 'why')
+  })
+
   it('seeds the rules for every country', async () => {
     const rows = await db('norms')
       .select('country_code')
@@ -16,12 +23,62 @@ describe('norms seed', () => {
       .groupBy('country_code')
       .orderBy('country_code')
     expect(rows).toEqual([
-      { country_code: 'DE', count: '34' },
-      { country_code: 'EU', count: '30' },
-      { country_code: 'GB', count: '36' },
-      { country_code: 'IL', count: '34' },
-      { country_code: 'US', count: '38' },
+      { country_code: 'DE', count: '37' },
+      { country_code: 'EU', count: '33' },
+      { country_code: 'GB', count: '39' },
+      { country_code: 'IL', count: '35' },
+      { country_code: 'US', count: '42' },
     ])
+  })
+
+  it.each([
+    ['US', 'national_id', 'Israeli ID'],
+    ['GB', 'id_numbers', 'Israeli ID'],
+    ['DE', 'national_id', 'Israeli ID'],
+    ['EU', 'national_id', 'Israeli ID'],
+    ['US', 'immigration_year', 'aliyah'],
+    ['GB', 'immigration_year', 'aliyah'],
+    ['DE', 'immigration_year', 'aliyah'],
+    ['EU', 'immigration_year', 'aliyah'],
+    ['GB', 'marital_status_gender', 'children'],
+    ['DE', 'profile', 'After Personal Details'],
+    ['EU', 'hobbies', 'hobby'],
+    ['US', 'headline', 'job title'],
+    ['GB', 'headline', 'job title'],
+    ['US', 'skills', 'Skills section'],
+    ['GB', 'skills', 'Skills section'],
+    ['US', 'currency', 'USD'],
+    ['IL', 'signature', 'signature'],
+  ])('%s has a %s rule that covers "%s"', (code, key, text) => {
+    expect(norm(code, key)?.rule).toContain(text)
+  })
+
+  it('gives reasons that fit every change their rule covers', () => {
+    expect(norm('GB', 'personal_other')?.rule).not.toContain('children')
+    expect(norm('US', 'spelling')?.why).not.toContain('shekel')
+    expect(norm('US', 'spelling')?.rule).not.toContain('USD')
+  })
+
+  it.each([
+    ['DE', 'application_package', 'Lebenslauf'],
+    ['DE', 'personal_data_block', 'country code'],
+    ['DE', 'application_language', 'in English'],
+    ['EU', 'document_name', 'Curriculum Vitae'],
+    ['EU', 'personal_information', 'city and country'],
+    ['EU', 'application_language', 'in English'],
+    ['IL', 'references', 'referees later'],
+    ['IL', 'education', 'only the degree'],
+    ['IL', 'language_levels', 'own section'],
+    ['US', 'contact_details', 'country code'],
+    ['US', 'date_format', 'month-and-year'],
+    ['GB', 'date_format', 'One date style'],
+  ])('the reason for %s %s explains "%s"', (code, key, text) => {
+    expect(norm(code, key)?.why).toContain(text)
+  })
+
+  it('marks every rule without a source as unverified', async () => {
+    const rows = await db('norms').where({ status: 'confirmed' }).whereRaw('cardinality(sources) = 0').select('country_code', 'key')
+    expect(rows).toEqual([])
   })
 
   it('every check_def parses against the four check types', async () => {
@@ -112,6 +169,9 @@ describe('norms seed', () => {
 
   it.each([
     ['US', 'personal_status'],
+    ['GB', 'marital_status_gender'],
+    ['DE', 'marital_status'],
+    ['EU', 'sensitive_data'],
     ['IL', 'marital_status'],
   ])('the %s %s check also flags children without a marital status', async (code, key) => {
     const row: { check_def: CheckDef } = await db('norms').where({ country_code: code, key }).first('check_def')
