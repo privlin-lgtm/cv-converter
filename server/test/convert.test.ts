@@ -55,6 +55,11 @@ function message(text: string, stopReason: string = 'end_turn'): Anthropic.Messa
   } as unknown as Anthropic.Message
 }
 
+function apiError(status: number, retryAfter?: string) {
+  const headers = new Headers(retryAfter ? { 'retry-after': retryAfter } : {})
+  return Anthropic.APIError.generate(status, { type: 'error', error: { type: 'test' } }, undefined, headers)
+}
+
 type Reply = Anthropic.Message | Error | 'hang'
 
 // Replays the replies in order (the last one repeats) and records each request.
@@ -250,6 +255,63 @@ describe('POST /api/convert', () => {
     const res = await post(model.send, ilToUs)
     expect(res.status).toBe(502)
     expect(model.calls).toHaveLength(1)
+  })
+
+  it.each([429, 529])('retries a %i after the wait the API asks for, then succeeds', async (status) => {
+    const model = fakeModel(apiError(status, '0.01'), message(JSON.stringify(validOutput)))
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(200)
+    expect(model.calls).toHaveLength(2)
+    expect(model.calls[1]).toEqual(model.calls[0])
+  })
+
+  it('waits a second before retrying when the API gives no wait', async () => {
+    const model = fakeModel(apiError(529), message(JSON.stringify(validOutput)))
+    const start = Date.now()
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(200)
+    expect(Date.now() - start).toBeGreaterThanOrEqual(990)
+  })
+
+  it('returns 502 and logs the status after two retries of a 529', async () => {
+    const model = fakeModel(apiError(529, '0.01'))
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(502)
+    expect(model.calls).toHaveLength(3)
+    expect(error.mock.calls.flat().join('\n')).toContain('529')
+  })
+
+  it('returns 502 at once when the wait would pass the deadline', async () => {
+    const model = fakeModel(apiError(429, '3600'))
+    const start = Date.now()
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(502)
+    expect(model.calls).toHaveLength(1)
+    expect(Date.now() - start).toBeLessThan(2000)
+  })
+
+  it('keeps the deadline when a retry hangs', async () => {
+    const model = fakeModel(apiError(529, '0.01'), 'hang')
+    const res = await post(model.send, ilToUs, 200)
+    expect(res.status).toBe(504)
+    expect(model.calls).toHaveLength(2)
+  })
+
+  it.each([400, 401, 500])('does not retry a %i', async (status) => {
+    const model = fakeModel(apiError(status, '0.01'))
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(502)
+    expect(model.calls).toHaveLength(1)
+  })
+
+  it.each([
+    ['claude-sonnet-5-5', 'high'],
+    ['claude-sonnet-5-6', 'medium'],
+  ])('runs %s at %s effort', async (name, effort) => {
+    const model = fakeModel(message(JSON.stringify(validOutput)))
+    const res = await request(createApp({ send: model.send, model: name })).post('/api/convert').send(ilToUs)
+    expect(res.status).toBe(200)
+    expect(model.calls[0].output_config?.effort).toBe(effort)
   })
 
   it.each([
