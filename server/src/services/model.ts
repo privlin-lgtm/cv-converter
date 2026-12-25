@@ -9,6 +9,8 @@ const MAX_TOKENS = 12_000
 const MAX_TOKENS_RETRY = 16_000
 const BUSY_STATUSES = [429, 529]
 const MAX_BUSY_RETRIES = 2
+const MIN_CALL_MS = 60_000
+const EFFORT: Record<string, 'medium' | 'high'> = { 'claude-sonnet-5-5': 'high', 'claude-sonnet-5-6': 'medium' }
 
 export type SendMessage = (
   params: Anthropic.MessageCreateParamsNonStreaming,
@@ -66,7 +68,7 @@ async function sendWithRetries(
       const busy = err instanceof Anthropic.APIError && BUSY_STATUSES.includes(err.status)
       if (!busy || retry === MAX_BUSY_RETRIES) throw err
       const waitMs = Number(err.headers?.get('retry-after')) * 1000 || 1000 * 2 ** retry
-      if (Date.now() + waitMs >= deadline) throw err
+      if (Date.now() + waitMs + MIN_CALL_MS > deadline) throw err
       await sleep(waitMs, undefined, { signal })
     }
   }
@@ -91,7 +93,6 @@ function describe(err: unknown): string {
 export async function convertWithModel(prompt: Prompt, options: ModelOptions = {}): Promise<ModelResult> {
   const send = options.send ?? sendWithSdk
   const model = options.model ?? requireEnv('ANTHROPIC_MODEL')
-  const effort = model === 'claude-sonnet-5-5' ? 'high' : 'medium'
   const deadlineMs = options.deadlineMs ?? DEADLINE_MS
   const deadline = Date.now() + deadlineMs
   const controller = new AbortController()
@@ -110,7 +111,7 @@ export async function convertWithModel(prompt: Prompt, options: ModelOptions = {
             max_tokens: maxTokens,
             system: prompt.system,
             messages: [{ role: 'user', content: prompt.user }],
-            output_config: { effort, format: { type: 'json_schema', schema: modelOutputJsonSchema } },
+            output_config: { effort: EFFORT[model], format: { type: 'json_schema', schema: modelOutputJsonSchema } },
           },
           controller.signal,
           deadline,

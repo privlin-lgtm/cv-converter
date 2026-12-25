@@ -281,8 +281,8 @@ describe('POST /api/convert', () => {
     expect(error.mock.calls.flat().join('\n')).toContain('529')
   })
 
-  it('returns 502 at once when the wait would pass the deadline', async () => {
-    const model = fakeModel(apiError(429, '3600'))
+  it.each(['100', '3600'])('returns 502 at once when a wait of %s seconds leaves too little time to convert', async (retryAfter) => {
+    const model = fakeModel(apiError(429, retryAfter))
     const start = Date.now()
     const res = await post(model.send, ilToUs)
     expect(res.status).toBe(502)
@@ -290,11 +290,17 @@ describe('POST /api/convert', () => {
     expect(Date.now() - start).toBeLessThan(2000)
   })
 
-  it('keeps the deadline when a retry hangs', async () => {
-    const model = fakeModel(apiError(529, '0.01'), 'hang')
-    const res = await post(model.send, ilToUs, 200)
-    expect(res.status).toBe(504)
-    expect(model.calls).toHaveLength(2)
+  it('gives a retry the same deadline signal as the first call', async () => {
+    const signals: AbortSignal[] = []
+    const send: SendMessage = async (_params, signal) => {
+      signals.push(signal)
+      if (signals.length === 1) throw apiError(529, '0.01')
+      return message(JSON.stringify(validOutput))
+    }
+    const res = await post(send, ilToUs)
+    expect(res.status).toBe(200)
+    expect(signals).toHaveLength(2)
+    expect(signals[1]).toBe(signals[0])
   })
 
   it.each([400, 401, 500])('does not retry a %i', async (status) => {
@@ -307,6 +313,7 @@ describe('POST /api/convert', () => {
   it.each([
     ['claude-sonnet-5-5', 'high'],
     ['claude-sonnet-5-6', 'medium'],
+    ['claude-haiku-4-5', undefined],
   ])('runs %s at %s effort', async (name, effort) => {
     const model = fakeModel(message(JSON.stringify(validOutput)))
     const res = await request(createApp({ send: model.send, model: name })).post('/api/convert').send(ilToUs)
