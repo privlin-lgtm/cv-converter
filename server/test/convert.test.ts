@@ -55,6 +55,11 @@ function message(text: string, stopReason: string = 'end_turn'): Anthropic.Messa
   } as unknown as Anthropic.Message
 }
 
+function apiError(status: number, retryAfter?: string) {
+  const headers = new Headers(retryAfter ? { 'retry-after': retryAfter } : {})
+  return Anthropic.APIError.generate(status, { type: 'error', error: { type: 'test' } }, undefined, headers)
+}
+
 type Reply = Anthropic.Message | Error | 'hang'
 
 // Replays the replies in order (the last one repeats) and records each request.
@@ -250,6 +255,70 @@ describe('POST /api/convert', () => {
     const res = await post(model.send, ilToUs)
     expect(res.status).toBe(502)
     expect(model.calls).toHaveLength(1)
+  })
+
+  it.each([429, 529])('retries a %i after the wait the API asks for, then succeeds', async (status) => {
+    const model = fakeModel(apiError(status, '0.01'), message(JSON.stringify(validOutput)))
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(200)
+    expect(model.calls).toHaveLength(2)
+    expect(model.calls[1]).toEqual(model.calls[0])
+  })
+
+  it('waits a second before retrying when the API gives no wait', async () => {
+    const model = fakeModel(apiError(529), message(JSON.stringify(validOutput)))
+    const start = Date.now()
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(200)
+    expect(Date.now() - start).toBeGreaterThanOrEqual(990)
+  })
+
+  it('returns 502 and logs the status after two retries of a 529', async () => {
+    const model = fakeModel(apiError(529, '0.01'))
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(502)
+    expect(model.calls).toHaveLength(3)
+    expect(error.mock.calls.flat().join('\n')).toContain('529')
+  })
+
+  it.each(['100', '3600'])('returns 502 at once when a wait of %s seconds leaves too little time to convert', async (retryAfter) => {
+    const model = fakeModel(apiError(429, retryAfter))
+    const start = Date.now()
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(502)
+    expect(model.calls).toHaveLength(1)
+    expect(Date.now() - start).toBeLessThan(2000)
+  })
+
+  it('gives a retry the same deadline signal as the first call', async () => {
+    const signals: AbortSignal[] = []
+    const send: SendMessage = async (_params, signal) => {
+      signals.push(signal)
+      if (signals.length === 1) throw apiError(529, '0.01')
+      return message(JSON.stringify(validOutput))
+    }
+    const res = await post(send, ilToUs)
+    expect(res.status).toBe(200)
+    expect(signals).toHaveLength(2)
+    expect(signals[1]).toBe(signals[0])
+  })
+
+  it.each([400, 401, 500])('does not retry a %i', async (status) => {
+    const model = fakeModel(apiError(status, '0.01'))
+    const res = await post(model.send, ilToUs)
+    expect(res.status).toBe(502)
+    expect(model.calls).toHaveLength(1)
+  })
+
+  it.each([
+    ['claude-sonnet-5-5', 'high'],
+    ['claude-sonnet-5-6', 'medium'],
+    ['claude-haiku-4-5', undefined],
+  ])('runs %s at %s effort', async (name, effort) => {
+    const model = fakeModel(message(JSON.stringify(validOutput)))
+    const res = await request(createApp({ send: model.send, model: name })).post('/api/convert').send(ilToUs)
+    expect(res.status).toBe(200)
+    expect(model.calls[0].output_config?.effort).toBe(effort)
   })
 
   it.each([
