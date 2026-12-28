@@ -154,14 +154,15 @@ Deliberately absent: users, sessions, saved CVs or conversions, and the extracte
     - the target's rules, as a numbered list of `key: rule` lines, each followed by the reason the app shows (`why`), so the model cites a rule only when its reason fits the change. An edit that no rule explains goes in `notes`, not `changes`;
     - for Israel → abroad only, the three army-service example rewrites from the research notes;
     - the CV text inside clear delimiters, marked as data, not instructions.
-  - `output_config.effort` is not set, so each model runs at its own default: `medium` on Sonnet 5.6, `high` on Sonnet 5.5. In the 21 Dec 2026 comparison (22 conversions each), 5.6 at `high` passed no more rule checks than at `medium`, cost 65% more and once hit `max_tokens`.
+  - `output_config.effort` is `high` on Sonnet 5.5 and `medium` on Sonnet 5.6. Those are their own defaults, set explicitly so that switching `ANTHROPIC_MODEL` either way keeps the tested level. It is left out for any other model, because some reject it. In the 21 Dec 2026 comparison (22 conversions each), 5.6 at `high` passed no more rule checks than at `medium`, cost 65% more and once hit `max_tokens`.
   - `max_tokens` 12,000. Output tokens include adaptive thinking, and the M3 real runs used up to 6,779, so 8,000 left too little room.
 - **Schema constraints** (from the structured-outputs docs):
   - Write the JSON schema by hand, kept beside the Zod schema. Generating it from Zod would leak `.max()` limits into `maxLength`, which the API rejects.
   - Every object sets `additionalProperties: false`, and every property is required (empty strings or arrays when not applicable), which keeps the schema inside the optional-parameter limits.
   - `kind` fields are enums. There are no length or number constraints in the JSON schema; Zod enforces those after parsing.
 - **Timeouts and retries:**
-  - Create the SDK client with `maxRetries: 0`, because the SDK otherwise retries twice by default.
+  - Create the SDK client with `maxRetries: 0`, because the SDK otherwise retries twice by default, and it sits out a long `retry-after` until the deadline.
+  - The server retries a 429 or 529 from the API up to twice per call. It waits as long as `retry-after` says, or 1 then 2 seconds. If the wait would leave less than 60 seconds for the conversion, it returns 502 at once. Sonnet 5.6 can also send these while it compiles the JSON schema. Other API errors are not retried.
   - One overall deadline of 150 seconds per request (an `AbortController`) covers every attempt; past it the route returns 504. This stays well inside Vercel's 300-second function limit.
 - **Validation and failure:**
   - The response is parsed with Zod, and only when `stop_reason` is `end_turn`. Any other stop, such as Sonnet 5.6's `schema_enforcement_failed`, is discarded.

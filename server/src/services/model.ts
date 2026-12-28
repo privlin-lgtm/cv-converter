@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { requireEnv } from '../env.js'
 import { modelOutputJsonSchema, modelOutputSchema, type ModelOutput } from '../schemas/modelOutput.js'
 import type { Prompt } from './prompt.js'
@@ -6,6 +7,10 @@ import type { Prompt } from './prompt.js'
 export const DEADLINE_MS = 150_000
 const MAX_TOKENS = 12_000
 const MAX_TOKENS_RETRY = 16_000
+const BUSY_STATUSES = [429, 529]
+const MAX_BUSY_RETRIES = 2
+const MIN_CALL_MS = 60_000
+const EFFORT: Record<string, 'medium' | 'high'> = { 'claude-sonnet-5-5': 'high', 'claude-sonnet-5-6': 'medium' }
 
 export type SendMessage = (
   params: Anthropic.MessageCreateParamsNonStreaming,
@@ -50,6 +55,25 @@ const sendWithSdk: SendMessage = (params, signal) => {
   return client.messages.create(params, { signal })
 }
 
+async function sendWithRetries(
+  send: SendMessage,
+  params: Anthropic.MessageCreateParamsNonStreaming,
+  signal: AbortSignal,
+  deadline: number,
+): Promise<Anthropic.Message> {
+  for (let retry = 0; ; retry++) {
+    try {
+      return await send(params, signal)
+    } catch (err) {
+      const busy = err instanceof Anthropic.APIError && BUSY_STATUSES.includes(err.status)
+      if (!busy || retry === MAX_BUSY_RETRIES) throw err
+      const waitMs = Number(err.headers?.get('retry-after')) * 1000 || 1000 * 2 ** retry
+      if (Date.now() + waitMs + MIN_CALL_MS > deadline) throw err
+      await sleep(waitMs, undefined, { signal })
+    }
+  }
+}
+
 function parseOutput(message: Anthropic.Message): ModelOutput | null {
   const text = message.content.findLast((block) => block.type === 'text')?.text ?? ''
   try {
@@ -69,8 +93,10 @@ function describe(err: unknown): string {
 export async function convertWithModel(prompt: Prompt, options: ModelOptions = {}): Promise<ModelResult> {
   const send = options.send ?? sendWithSdk
   const model = options.model ?? requireEnv('ANTHROPIC_MODEL')
+  const deadlineMs = options.deadlineMs ?? DEADLINE_MS
+  const deadline = Date.now() + deadlineMs
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), options.deadlineMs ?? DEADLINE_MS)
+  const timer = setTimeout(() => controller.abort(), deadlineMs)
   const usage: ModelUsage = { inputTokens: 0, outputTokens: 0 }
   let maxTokens = MAX_TOKENS
   let lastProblem = ''
@@ -78,15 +104,17 @@ export async function convertWithModel(prompt: Prompt, options: ModelOptions = {
     for (let attempt = 1; attempt <= 2; attempt++) {
       let message: Anthropic.Message
       try {
-        message = await send(
+        message = await sendWithRetries(
+          send,
           {
             model,
             max_tokens: maxTokens,
             system: prompt.system,
             messages: [{ role: 'user', content: prompt.user }],
-            output_config: { format: { type: 'json_schema', schema: modelOutputJsonSchema } },
+            output_config: { effort: EFFORT[model], format: { type: 'json_schema', schema: modelOutputJsonSchema } },
           },
           controller.signal,
+          deadline,
         )
       } catch (err) {
         if (controller.signal.aborted) {
