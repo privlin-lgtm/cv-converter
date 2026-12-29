@@ -31,6 +31,9 @@ Server tests run against `DATABASE_URL_TEST`, never the dev or production databa
 - Log request or response bodies.
 - Read `.env` files.
 - Send a CV anywhere except the Anthropic API.
+- Merge a pull request or turn on auto-merge. Merging is Paul's call.
+- Push to the default branch.
+- Force-push or rebase. Use merge commits only.
 
 ## Always
 - Run `npm run build`, `npm test` and `npm run lint` before reporting done; paste the output in the PR description and give the result in your report.
